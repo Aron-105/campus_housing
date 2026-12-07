@@ -42,7 +42,7 @@ function account_allow_login(mysqli $db) {
 }
 
 function account_return_to($value) {
-    if (!is_string($value) || strlen($value) > 500 || !preg_match('~\A(?:details\.php\?property_id=[0-9]+&listing_id=[0-9]+(?:\#reviews)?|admin/)\z~', $value)) {
+    if (!is_string($value) || strlen($value) > 500 || !preg_match('~\A(?:details\.php\?property_id=[0-9]+&listing_id=[0-9]+(?:\#reviews)?|results\.php(?:\?[a-zA-Z0-9_%&+=.-]*)?|search\.php(?:\?[a-zA-Z0-9_%&+=.-]*)?|admin/)\z~', $value)) {
         return 'login.php';
     }
     return $value;

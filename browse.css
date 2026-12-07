@@ -129,3 +129,8 @@ h3 a:hover { color:var(--red); }
 .campus-marker span { display:block; padding:4px 8px; border:1px solid #8b7110; border-radius:4px; background:#fff5c6; color:#4c3800; font:700 12px/1.2 'DM Sans',Arial,sans-serif; text-align:center; }
 
 .map-error { padding:24px; color:#515b58; }
+
+.save-form { margin:12px 0 0; }
+.save-button { padding:10px 14px; border:1px solid var(--red); background:#fff; color:var(--red); font-weight:700; }
+.save-button:hover, .save-button[aria-pressed="true"] { background:var(--red); color:#fff; }
+.detail-save { margin-top:20px; }

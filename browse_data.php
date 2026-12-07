@@ -127,3 +127,12 @@ function browse_statement_rows(mysqli_stmt $statement) {
     $metadata->free();
     return $rows;
 }
+
+function browse_saved_ids(mysqli $db, int $userId) {
+    $stmt = $db->prepare('SELECT property_id FROM saved_properties WHERE user_id = ?');
+    $stmt->bind_param('i', $userId); $stmt->execute(); $stmt->bind_result($id);
+    $saved = [];
+    while ($stmt->fetch()) { $saved[(int)$id] = true; }
+    $stmt->close();
+    return $saved;
+}

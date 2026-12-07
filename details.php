@@ -9,6 +9,9 @@ $reviews = [];
 $ownReview = null;
 $errorMessage = '';
 $notice = '';
+$savedIds = [];
+$favoriteNotice = $_SESSION['favorite_notice'] ?? '';
+unset($_SESSION['favorite_notice']);
 if (!$propertyId || !$listingId) {
     http_response_code(404);
     $errorMessage = 'Listing not found.';
@@ -76,6 +79,7 @@ if (!$propertyId || !$listingId) {
                 exit;
             }
         }
+        if ($userId) { $savedIds = browse_saved_ids($db, $userId); }
         $stmt = $db->prepare('SELECT file_url, caption FROM photos WHERE property_id = ? AND (unit_id = ? OR unit_id IS NULL) AND review_id IS NULL ORDER BY photo_id');
         $unitId = (int)$home['unit_id'];
         $stmt->bind_param('ii', $propertyId, $unitId);
@@ -131,6 +135,11 @@ if (!$propertyId || !$listingId) {
         <?php if ($errorMessage) { ?><p class="status-message" role="alert"><?= escape($errorMessage) ?></p><?php } ?>
         <?php if ($home) { ?>
             <h1><?= escape($home['property_name']) ?></h1>
+            <?php if ($favoriteNotice) { ?><p class="status-message" role="status"><?= escape($favoriteNotice) ?></p><?php } ?>
+            <form action="favorite.php" method="post" class="save-form detail-save">
+                <input type="hidden" name="csrf_token" value="<?= escape($csrfToken) ?>"><input type="hidden" name="property_id" value="<?= (int)$propertyId ?>"><input type="hidden" name="action" value="<?= isset($savedIds[$propertyId]) ? 'unsave' : 'save' ?>"><input type="hidden" name="return_to" value="<?= escape('details.php?property_id=' . $propertyId . '&listing_id=' . $listingId) ?>">
+                <button type="submit" class="save-button" aria-pressed="<?= isset($savedIds[$propertyId]) ? 'true' : 'false' ?>"><?= isset($savedIds[$propertyId]) ? '♥ Saved — remove from saved homes' : '♡ Save home' ?></button>
+            </form>
             <p><?= escape(implode(', ', array_filter([$home['street_address'], $home['city'], $home['state'], $home['zip_code']]))) ?></p>
             <?php if (($home['listing_status'] ?? '') !== 'active' || (!empty($home['available_until']) && $home['available_until'] < date('Y-m-d'))) { ?><p class="availability">Not currently available</p><?php } ?>
             <div class="detail-photos"><?php $shown = 0;

@@ -130,25 +130,53 @@ if (isset($db)) { $db->close(); }
 <head>
     <?php require __DIR__ . '/includes/analytics.php'; ?>
     <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>Account — HomeSC</title><link rel="stylesheet" href="assets/fonts/fonts.css"><link rel="stylesheet" href="browse.css">
+    <title>Account — HomeSC</title><link rel="stylesheet" href="assets/fonts/fonts.css"><link rel="stylesheet" href="browse.css"><link rel="stylesheet" href="account.css">
 </head>
 <body>
     <header class="site-header"><nav class="wrap header-inner"><a class="brand" href="index.php"><img src="assets/logo-header.png" width="110" height="34" alt="HomeSC home"></a><div class="nav-links"><a href="results.php">Browse listings</a></div></nav></header>
-    <main class="wrap account-page">
-        <h1><?= $userId ? 'Your account' : ($mode === 'register' ? 'Create an account' : 'Log in to HomeSC') ?></h1>
-        <?php if ($error) { ?><p class="status-message" role="alert"><?= escape($error) ?></p><?php } ?>
-        <?php if ($notice) { ?><p role="status"><?= escape($notice) ?></p><?php } ?>
+    <main class="wrap account-page <?= $userId ? 'account-dashboard' : 'account-auth' ?>">
         <?php if ($userId) { ?>
-            <?php if ($isAdmin) { ?><p><a href="admin/">Open admin dashboard</a></p><?php } ?>
-            <?php if ($account) { ?>
-                <p><?= escape($account['email']) ?></p>
-                <form class="account-form" method="post"><h2>Public display name</h2><input type="hidden" name="csrf_token" value="<?= escape($csrfToken) ?>"><input type="hidden" name="action" value="profile"><label for="display_name">Display name shown with your reviews</label><input id="display_name" name="display_name" maxlength="80" value="<?= escape($account['display_name'] ?? '') ?>" required><button class="search-button">Save name</button></form>
-                <form class="account-form" method="post"><h2>Change password</h2><input type="hidden" name="csrf_token" value="<?= escape($csrfToken) ?>"><input type="hidden" name="action" value="password"><label for="current_password">Current password</label><input id="current_password" name="current_password" type="password" autocomplete="current-password" required><label for="new_password">New password (12–72 bytes)</label><input id="new_password" name="password" type="password" autocomplete="new-password" required><label for="password_confirm">Confirm new password</label><input id="password_confirm" name="password_confirm" type="password" autocomplete="new-password" required><button class="search-button">Change password</button></form>
-                <section><h2>Saved homes</h2><?php if (!$savedHomes) { ?><p>No saved homes yet.</p><?php } ?><ul><?php foreach ($savedHomes as $home) { ?><li><?php if ($home['listing_id']) { ?><a href="details.php?property_id=<?= (int)$home['property_id'] ?>&amp;listing_id=<?= (int)$home['listing_id'] ?>"><?= escape($home['name']) ?></a><?php } else { ?><?= escape($home['name']) ?> (listing unavailable)<?php } ?><form method="post"><input type="hidden" name="csrf_token" value="<?= escape($csrfToken) ?>"><input type="hidden" name="action" value="unsave"><input type="hidden" name="property_id" value="<?= (int)$home['property_id'] ?>"><button type="submit">Remove saved home</button></form></li><?php } ?></ul></section>
-                <section><h2>Your reviews</h2><?php if (!$reviews) { ?><p>No reviews yet.</p><?php } ?><?php foreach ($reviews as $review) { ?><article><h3><?= escape($review['name']) ?></h3><p><?= escape($review['overall_rating']) ?> / 5 · <?= escape($review['body']) ?></p><?php if ($review['listing_id']) { ?><a href="details.php?property_id=<?= (int)$review['property_id'] ?>&amp;listing_id=<?= (int)$review['listing_id'] ?>#reviews">Edit review</a><?php } else { ?><p>Listing unavailable</p><?php } ?></article><?php } ?></section>
-            <?php } ?>
-            <form method="post"><input type="hidden" name="csrf_token" value="<?= escape($csrfToken) ?>"><input type="hidden" name="action" value="logout"><button class="search-button" type="submit">Log out</button></form>
+            <div class="account-heading">
+                <div><h1>Your account</h1><p>Manage your profile and keep track of the homes you love.</p></div>
+                <?php if ($isAdmin) { ?><a class="admin-dashboard-link" href="admin/">Admin dashboard <span aria-hidden="true">→</span></a><?php } ?>
+            </div>
+            <?php if ($error) { ?><p class="account-feedback account-error" role="alert"><?= escape($error) ?></p><?php } ?>
+            <?php if ($notice) { ?><p class="account-feedback" role="status"><?= escape($notice) ?></p><?php } ?>
+            <div class="account-layout">
+                <aside class="account-sidebar" aria-label="Account navigation">
+                    <?php if ($account) { ?><div class="account-identity"><span class="account-avatar" aria-hidden="true"><?= escape(strtoupper(substr($account['display_name'] ?: $account['email'], 0, 1))) ?></span><div><strong><?= escape($account['display_name'] ?: 'HomeSC member') ?></strong><span><?= escape($account['email']) ?></span></div></div><?php } ?>
+                    <nav aria-label="Account sections"><a href="#saved-homes">Saved homes <span><?= count($savedHomes) ?></span></a><a href="#your-reviews">Your reviews <span><?= count($reviews) ?></span></a><a href="#profile">Personal information</a><a href="#security">Login &amp; security</a></nav>
+                    <form method="post" class="account-logout"><input type="hidden" name="csrf_token" value="<?= escape($csrfToken) ?>"><input type="hidden" name="action" value="logout"><button type="submit">Log out</button></form>
+                </aside>
+                <?php if ($account) { ?>
+                <div class="account-content">
+                    <section class="account-section" id="saved-homes">
+                        <div class="account-section-heading"><div><h2>Saved homes</h2><p>All the places you want to come back to.</p></div><a href="results.php">Browse homes <span aria-hidden="true">→</span></a></div>
+                        <?php if (!$savedHomes) { ?><div class="account-empty"><strong>Your saved homes will live here.</strong><p>When a place catches your eye, save it to find it again later.</p><a href="results.php">Explore homes <span aria-hidden="true">→</span></a></div><?php } else { ?>
+                            <ul class="account-list"><?php foreach ($savedHomes as $home) { ?><li><div><strong><?php if ($home['listing_id']) { ?><a href="details.php?property_id=<?= (int)$home['property_id'] ?>&amp;listing_id=<?= (int)$home['listing_id'] ?>"><?= escape($home['name']) ?></a><?php } else { ?><?= escape($home['name']) ?><?php } ?></strong><span><?= $home['listing_id'] ? 'Saved home' : 'Listing unavailable' ?></span></div><form method="post"><input type="hidden" name="csrf_token" value="<?= escape($csrfToken) ?>"><input type="hidden" name="action" value="unsave"><input type="hidden" name="property_id" value="<?= (int)$home['property_id'] ?>"><button type="submit" aria-label="Remove <?= escape($home['name']) ?> from saved homes">Remove</button></form></li><?php } ?></ul>
+                        <?php } ?>
+                    </section>
+                    <section class="account-section" id="your-reviews">
+                        <div class="account-section-heading"><div><h2>Your reviews</h2><p>The experiences you’ve shared with other students.</p></div></div>
+                        <?php if (!$reviews) { ?><div class="account-empty"><strong>No reviews yet.</strong><p>Share your experience on a home’s listing page.</p><a href="results.php">Find a home to review <span aria-hidden="true">→</span></a></div><?php } else { ?>
+                            <div class="account-reviews"><?php foreach ($reviews as $review) { ?><article><div class="review-heading"><h3><?= escape($review['name']) ?></h3><span><?= isset($review['overall_rating']) ? escape($review['overall_rating']) . ' / 5' : 'Unrated' ?></span></div><p><?= nl2br(escape($review['body'] ?? '')) ?></p><?php if ($review['listing_id']) { ?><a href="details.php?property_id=<?= (int)$review['property_id'] ?>&amp;listing_id=<?= (int)$review['listing_id'] ?>#reviews">Edit review <span aria-hidden="true">→</span></a><?php } else { ?><span>Listing unavailable</span><?php } ?></article><?php } ?></div>
+                        <?php } ?>
+                    </section>
+                    <section class="account-section" id="profile">
+                        <div class="account-section-heading"><div><h2>Personal information</h2><p>Manage the name shown alongside your public reviews.</p></div></div>
+                        <form class="account-form" method="post"><input type="hidden" name="csrf_token" value="<?= escape($csrfToken) ?>"><input type="hidden" name="action" value="profile"><label for="display_name">Display name</label><input id="display_name" name="display_name" maxlength="80" value="<?= escape($account['display_name'] ?? '') ?>" required><button class="account-primary" type="submit">Save name</button></form>
+                    </section>
+                    <section class="account-section" id="security">
+                        <div class="account-section-heading"><div><h2>Login &amp; security</h2><p>Update the password you use to sign in.</p></div></div>
+                        <form class="account-form" method="post"><input type="hidden" name="csrf_token" value="<?= escape($csrfToken) ?>"><input type="hidden" name="action" value="password"><label for="current_password">Current password</label><input id="current_password" name="current_password" type="password" autocomplete="current-password" required><label for="new_password">New password</label><input id="new_password" name="password" type="password" autocomplete="new-password" aria-describedby="password-help" required><span id="password-help" class="account-help">Minimum of 12 characters.</span><label for="password_confirm">Confirm new password</label><input id="password_confirm" name="password_confirm" type="password" autocomplete="new-password" required><button class="account-primary" type="submit">Change password</button></form>
+                    </section>
+                </div>
+                <?php } ?>
+            </div>
         <?php } else { ?>
+            <h1><?= $mode === 'register' ? 'Create an account' : 'Log in to HomeSC' ?></h1>
+            <?php if ($error) { ?><p class="status-message" role="alert"><?= escape($error) ?></p><?php } ?>
+            <?php if ($notice) { ?><p role="status"><?= escape($notice) ?></p><?php } ?>
             <form class="account-form" method="post"><input type="hidden" name="csrf_token" value="<?= escape($csrfToken) ?>"><input type="hidden" name="action" value="<?= escape($mode) ?>"><input type="hidden" name="return_to" value="<?= escape($returnTo) ?>">
                 <label for="email">Email</label><input id="email" name="email" type="email" maxlength="255" value="<?= escape($email ?? '') ?>" autocomplete="email" required>
                 <label for="password">Password<?= $mode === 'register' ? ' (12–72 bytes)' : '' ?></label><input id="password" name="password" type="password" autocomplete="<?= $mode === 'register' ? 'new-password' : 'current-password' ?>" required>

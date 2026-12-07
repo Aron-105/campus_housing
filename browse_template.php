@@ -2,6 +2,9 @@
 $extraOpen = !$isResults || $filters['max_walk'] !== null ||
     $filters['bedrooms'] !== null || $filters['unit_type'] !== '';
 $count = count($homes);
+$returnTo = basename($_SERVER['SCRIPT_NAME']) . '?' . http_build_query($filters);
+$favoriteNotice = $_SESSION['favorite_notice'] ?? '';
+unset($_SESSION['favorite_notice']);
 ?>
 <!DOCTYPE html>
 <html lang="en">
@@ -71,6 +74,7 @@ $count = count($homes);
             </div>
         </section>
 
+        <?php if ($favoriteNotice) { ?><div class="wrap"><p class="status-message" role="status"><?= escape($favoriteNotice) ?></p></div><?php } ?>
         <?php if ($errorMessage) { ?><div class="wrap">
                 <p class="status-message" role="alert"><?= escape($errorMessage) ?></p>
             </div><?php } ?>
@@ -97,6 +101,10 @@ $count = count($homes);
                             $name = $home['property_name'] ?? 'Home near USC'; ?>
                             <article class="home-card">
                                 <a class="photo-link" href="<?= escape($url) ?>" aria-label="View <?= escape($name) ?>"><img src="<?= escape($photo ?: DEFAULT_LISTING_PHOTO) ?>" alt="<?= $photo ? escape($name . ' interior') : '' ?>" loading="lazy" width="900" height="506"></a>
+                                <form action="favorite.php" method="post" class="save-form">
+                                    <input type="hidden" name="csrf_token" value="<?= escape($csrfToken) ?>"><input type="hidden" name="property_id" value="<?= (int)$home['property_id'] ?>"><input type="hidden" name="action" value="<?= isset($savedIds[(int)$home['property_id']]) ? 'unsave' : 'save' ?>"><input type="hidden" name="return_to" value="<?= escape($returnTo) ?>">
+                                    <button type="submit" class="save-button" aria-pressed="<?= isset($savedIds[(int)$home['property_id']]) ? 'true' : 'false' ?>" aria-label="<?= isset($savedIds[(int)$home['property_id']]) ? 'Remove ' : 'Save ' ?><?= escape($name) ?><?= isset($savedIds[(int)$home['property_id']]) ? ' from saved homes' : '' ?>"><?= isset($savedIds[(int)$home['property_id']]) ? '♥ Saved' : '♡ Save home' ?></button>
+                                </form>
                                 <div class="card-content"><?php if (($home['listing_status'] ?? '') !== 'active' || (!empty($home['listing_available_until']) && $home['listing_available_until'] < date('Y-m-d'))) { ?><p class="availability">Not currently available</p><?php } ?><div class="card-title-row">
                                         <h3><a href="<?= escape($url) ?>"><?= escape($name) ?></a></h3><?php if (isset($home['monthly_rent'])) { ?><p class="price">$<?= number_format((float) $home['monthly_rent']) ?><small>/mo</small></p><?php } ?>
                                     </div>

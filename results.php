@@ -5,6 +5,7 @@ $filters = browse_filters($_GET);
 $neighborhoods = [];
 $unitTypes = [];
 $homes = [];
+$savedIds = [];
 $isResults = true;
 $errorMessage = '';
 try {
@@ -12,6 +13,7 @@ try {
     $neighborhoods = browse_neighborhoods($db);
     $unitTypes = browse_unit_types($db);
     $homes = browse_listings($db, $filters);
+    if ($userId) { $savedIds = browse_saved_ids($db, $userId); }
     $db->close();
 } catch (Throwable $error) {
     error_log('HomeSC results page: ' . $error->getMessage());

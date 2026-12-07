@@ -1,0 +1,49 @@
+<?php
+// Authentication helpers shared by account and administrator pages.
+function account_logout() {
+    $_SESSION = [];
+    if (ini_get('session.use_cookies')) {
+        $params = session_get_cookie_params();
+        setcookie(session_name(), '', ['expires' => time() - 3600, 'path' => $params['path'],
+            'domain' => $params['domain'], 'secure' => $params['secure'],
+            'httponly' => $params['httponly'], 'samesite' => $params['samesite']]);
+    }
+    session_destroy();
+}
+
+function account_start($id) {
+    session_regenerate_id(true);
+    $_SESSION = ['user_id' => (int)$id, 'login_time' => time(), 'last_activity' => time(),
+        'csrf_token' => bin2hex(random_bytes(32))];
+}
+
+function account_is_admin(mysqli $db, $id) {
+    $stmt = $db->prepare('SELECT is_admin FROM users WHERE user_id = ?');
+    $stmt->bind_param('i', $id); $stmt->execute(); $stmt->bind_result($flag);
+    $allowed = $stmt->fetch() && (int)$flag === 1;
+    $stmt->close();
+    return $allowed;
+}
+
+function account_password_valid($password) {
+    return is_string($password) && strlen($password) >= 12 && strlen($password) <= 72;
+}
+
+// Each IP has a fixed window; the atomic increment also covers concurrent attempts.
+function account_allow_login(mysqli $db) {
+    $key = hash('sha256', $_SERVER['REMOTE_ADDR'] ?? 'unknown');
+    $stmt = $db->prepare('INSERT INTO login_attempts (address_hash, attempts, window_start) VALUES (?, 1, NOW())
+        ON DUPLICATE KEY UPDATE attempts = IF(window_start < NOW() - INTERVAL 15 MINUTE, 1, attempts + 1),
+        window_start = IF(window_start < NOW() - INTERVAL 15 MINUTE, NOW(), window_start)');
+    $stmt->bind_param('s', $key); $stmt->execute(); $stmt->close();
+    $stmt = $db->prepare('SELECT attempts FROM login_attempts WHERE address_hash = ?');
+    $stmt->bind_param('s', $key); $stmt->execute(); $stmt->bind_result($attempts); $stmt->fetch(); $stmt->close();
+    return $attempts <= 10;
+}
+
+function account_return_to($value) {
+    if (!is_string($value) || strlen($value) > 500 || !preg_match('~\A(?:details\.php\?property_id=[0-9]+&listing_id=[0-9]+(?:\#reviews)?|admin/)\z~', $value)) {
+        return 'login.php';
+    }
+    return $value;
+}

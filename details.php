@@ -26,7 +26,7 @@ if (!$propertyId || !$listingId) {
     } else {
         if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             if (!$userId) {
-                header('Location: login.php?reason=sign-in', true, 303);
+                header('Location: login.php?return_to=' . rawurlencode('details.php?property_id=' . $propertyId . '&listing_id=' . $listingId . '#reviews'), true, 303);
                 exit;
             }
             if (!hash_equals($csrfToken, request_text($_POST, 'csrf_token'))) {
@@ -82,7 +82,7 @@ if (!$propertyId || !$listingId) {
         $stmt->execute();
         $photos = browse_statement_rows($stmt);
         $stmt->close();
-        $stmt = $db->prepare("SELECT r.user_id, r.source_id, r.body, r.overall_rating, r.review_date, r.is_anonymous_publicly, u.username FROM reviews r LEFT JOIN users u ON u.user_id = r.user_id WHERE r.property_id = ? AND r.status = 'published' ORDER BY r.review_date DESC, r.review_id DESC");
+        $stmt = $db->prepare("SELECT r.user_id, r.source_id, r.body, r.overall_rating, r.review_date, r.is_anonymous_publicly, u.display_name FROM reviews r LEFT JOIN users u ON u.user_id = r.user_id WHERE r.property_id = ? AND r.status = 'published' ORDER BY r.review_date DESC, r.review_id DESC");
         $stmt->bind_param('i', $propertyId);
         $stmt->execute();
         $reviews = browse_statement_rows($stmt);
@@ -153,14 +153,14 @@ if (!$propertyId || !$listingId) {
                         <h2>Student reviews</h2><?php if ($notice) { ?><p role="status"><?= escape($notice) ?></p><?php } ?>
                         <?php if (!$reviews) { ?><p>No reviews yet.</p><?php }
                                                                     foreach ($reviews as $review) { ?><article class="review">
-                                <p><strong><?= isset($review['overall_rating']) ? escape($review['overall_rating']) . ' / 5' : 'Unrated' ?></strong> · <?= escape($review['review_date'] ?: 'Date unavailable') ?></p>
+                                <p><?= !empty($review['display_name']) && isset($review['is_anonymous_publicly']) && (int)$review['is_anonymous_publicly'] === 0 ? escape($review['display_name']) . ' · ' : '' ?><strong><?= isset($review['overall_rating']) ? escape($review['overall_rating']) . ' / 5' : 'Unrated' ?></strong> · <?= escape($review['review_date'] ?: 'Date unavailable') ?></p>
                                 <p><?= nl2br(escape($review['body'] ?? '')) ?></p>
                             </article><?php } ?>
                         <?php if ($userId) { ?><form method="post" class="review-form">
                                 <h3><?= $ownReview ? 'Edit your review' : 'Write a review' ?></h3><input type="hidden" name="csrf_token" value="<?= escape($csrfToken) ?>"><label for="rating">Rating</label><select id="rating" name="rating" required>
                                     <option value="">Choose a rating</option><?php for ($i = 1; $i <= 5; $i++) { ?><option value="<?= $i ?>" <?= (int)($ownReview['overall_rating'] ?? 0) === $i ? 'selected' : '' ?>><?= $i ?> / 5</option><?php } ?>
                                 </select><label for="body">Your review</label><textarea id="body" name="body" required maxlength="4000" rows="5"><?= escape($ownReview['body'] ?? '') ?></textarea><button class="search-button" type="submit">Save review</button>
-                            </form><?php } else { ?><p><a class="back-link" href="login.php?reason=sign-in">Log in</a> to write a review.</p><?php } ?>
+                            </form><?php } else { ?><p><a class="back-link" href="login.php?return_to=<?= rawurlencode('details.php?property_id=' . $propertyId . '&listing_id=' . $listingId . '#reviews') ?>">Log in</a> to write a review.</p><?php } ?>
                     </section>
                 </div>
                 <aside>

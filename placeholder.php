@@ -170,7 +170,7 @@ $selections = $selections ?? [];
 
 <body>
     <header>
-        <nav aria-label="Main navigation"><a href="index.php" aria-label="HomeSC home"><img src="assets/logo-header.png" alt="HomeSC" width="110" height="34"></a><a href="index.php#home-search">Find a home →</a></nav>
+        <nav aria-label="Main navigation"><a href="index.php" aria-label="HomeSC home"><img src="assets/logo-header.png" alt="HomeSC" width="110" height="34"></a><a href="index.php#home-search">Find a home →</a><a href="login.php"><?= $userId ? 'Account' : 'Log in' ?></a></nav>
     </header>
     <main>
         <p class="eyebrow"><?= escape($eyebrow) ?></p>

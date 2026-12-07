@@ -1,13 +1,10 @@
 <?php
 require_once __DIR__ . '/../bootstrap.php';
 require_once __DIR__ . '/../browse_data.php';
-if (!$userId) { header('Location: ../login.php', true, 303); exit; }
+if (!$userId) { header('Location: ../login.php?return_to=admin%2F', true, 303); exit; }
 try {
     $db = browse_database();
-    $check = $db->prepare('SELECT is_admin FROM users WHERE user_id = ?');
-    $check->bind_param('i', $userId); $check->execute(); $check->bind_result($isAdmin);
-    $allowed = $check->fetch() && (int)$isAdmin === 1; $check->close();
-    if (!$allowed) { http_response_code(403); exit('Administrator access required.'); }
+    if (!account_is_admin($db, $userId)) { http_response_code(403); exit('Administrator access required.'); }
 } catch (Throwable $e) { error_log('Admin access: ' . $e->getMessage()); http_response_code(503); exit('Admin service is unavailable.'); }
 function admin_csrf() {
     global $csrfToken;

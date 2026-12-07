@@ -40,6 +40,7 @@ function site_header() {
 <!DOCTYPE html>
 <html lang="en">
 <head>
+    <?php require __DIR__ . '/analytics.php'; ?>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="description" content="<?= escape($pageDescription ?? 'Student housing near USC, all in one place.') ?>">

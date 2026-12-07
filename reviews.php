@@ -78,7 +78,10 @@ page_hero('Student reviews', 'Hear it from<br><em>the people who lived there.</e
 
 <section class="cta-band">
     <div class="wrap">
-        <div><h2>Ready to find your place?</h2><p>Search homes by neighborhood, budget and walking time.</p></div>
+        <div>
+            <h2>Ready to find your place?</h2>
+            <p>Search homes by neighborhood, budget and walking time.</p>
+        </div>
         <a class="button large" href="search.php">Start searching →</a>
     </div>
 </section>

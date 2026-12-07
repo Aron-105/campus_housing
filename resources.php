@@ -25,8 +25,11 @@ $phones = [
 ];
 
 site_header();
-page_hero('Resources', 'Everything you need<br><em>to rent with confidence.</em>',
-    'Neighborhood overviews, a step-by-step renting guide, safety numbers and USC resources, all in one place.');
+page_hero(
+    'Resources',
+    'Everything you need<br><em>to rent with confidence.</em>',
+    'Neighborhood overviews, a step-by-step renting guide, safety numbers and USC resources, all in one place.'
+);
 ?>
 <section class="section">
     <div class="wrap">
@@ -43,13 +46,16 @@ page_hero('Resources', 'Everything you need<br><em>to rent with confidence.</em>
         </div>
         <div class="card-grid">
             <?php foreach ($areas as [$name, $about, $commute]) { ?>
-            <article class="card">
-                <h3><?= escape($name) ?></h3>
-                <p><?= escape($about) ?></p>
-                <dl class="facts compact">
-                    <div><dt>To campus</dt><dd><?= escape($commute) ?></dd></div>
-                </dl>
-            </article>
+                <article class="card">
+                    <h3><?= escape($name) ?></h3>
+                    <p><?= escape($about) ?></p>
+                    <dl class="facts compact">
+                        <div>
+                            <dt>To campus</dt>
+                            <dd><?= escape($commute) ?></dd>
+                        </div>
+                    </dl>
+                </article>
             <?php } ?>
         </div>
         <p class="muted small spaced-top">Commute times are rough estimates. Use the walking-time filter in <a class="text-link" href="search.php">search</a> to compare specific homes.</p>
@@ -62,10 +68,22 @@ page_hero('Resources', 'Everything you need<br><em>to rent with confidence.</em>
             <p class="eyebrow">Renting guide</p>
             <h2>From first search to move-in day.</h2>
             <ol class="timeline">
-                <li><strong>Early fall</strong><h3>Pick your roommates</h3><p>Agree on budget, cleanliness, guests and schedules before you look at listings.</p></li>
-                <li><strong>Fall to winter</strong><h3>Search and tour</h3><p>Popular buildings and houses often open leasing for next year during the fall semester.</p></li>
-                <li><strong>Winter to spring</strong><h3>Apply and sign</h3><p>Compare lease terms, apply, and sign.</p></li>
-                <li><strong>Summer</strong><h3>Get ready to move</h3><p>Set up utilities and internet, buy renter’s insurance, and photograph the unit on move-in day.</p></li>
+                <li><strong>Early fall</strong>
+                    <h3>Pick your roommates</h3>
+                    <p>Agree on budget, cleanliness, guests and schedules before you look at listings.</p>
+                </li>
+                <li><strong>Fall to winter</strong>
+                    <h3>Search and tour</h3>
+                    <p>Popular buildings and houses often open leasing for next year during the fall semester.</p>
+                </li>
+                <li><strong>Winter to spring</strong>
+                    <h3>Apply and sign</h3>
+                    <p>Compare lease terms, apply, and sign.</p>
+                </li>
+                <li><strong>Summer</strong>
+                    <h3>Get ready to move</h3>
+                    <p>Set up utilities and internet, buy renter’s insurance, and photograph the unit on move-in day.</p>
+                </li>
             </ol>
         </div>
         <div>
@@ -91,7 +109,7 @@ page_hero('Resources', 'Everything you need<br><em>to rent with confidence.</em>
             <p class="muted">The USC Department of Public Safety (DPS) is available 24/7. Call DPS first for anything on or near campus; call 911 anywhere else.</p>
             <ul class="phone-list">
                 <?php foreach ($phones as [$label, $number]) { ?>
-                <li><span><?= escape($label) ?></span><a href="tel:<?= escape(str_replace('-', '', $number)) ?>"><?= escape($number) ?></a></li>
+                    <li><span><?= escape($label) ?></span><a href="tel:<?= escape(str_replace('-', '', $number)) ?>"><?= escape($number) ?></a></li>
                 <?php } ?>
             </ul>
             <h3 class="spaced-top">Getting home at night</h3>
@@ -99,7 +117,9 @@ page_hero('Resources', 'Everything you need<br><em>to rent with confidence.</em>
         </div>
         <div>
             <h3>Spot a rental scam</h3>
-            <div class="callout"><p><strong>Never send money for a home you haven’t seen in person or on a live video tour, and never pay by wire transfer, gift card or cryptocurrency.</strong></p></div>
+            <div class="callout">
+                <p><strong>Never send money for a home you haven’t seen in person or on a live video tour, and never pay by wire transfer, gift card or cryptocurrency.</strong></p>
+            </div>
             <ul class="checklist">
                 <li>Rent far below similar homes nearby</li>
                 <li>The “landlord” is away and can’t show the unit</li>
@@ -119,9 +139,18 @@ page_hero('Resources', 'Everything you need<br><em>to rent with confidence.</em>
             <h2>Support from the university.</h2>
         </div>
         <div class="card-grid">
-            <article class="card"><h3>Off-Campus Housing 101</h3><p>USC Housing partners with Off-Campus Housing 101 to list rentals from private landlords near the University Park and Health Sciences campuses.</p></article>
-            <article class="card"><h3>Student Basic Needs</h3><p>Offers off-campus housing referrals and support for students facing housing insecurity, including help reviewing campus and community resources.</p></article>
-            <article class="card"><h3>Campus Support &amp; Intervention</h3><p>Helps students through difficult situations, including financial or personal challenges that affect housing. Call 213-740-0411.</p></article>
+            <article class="card">
+                <h3>Off-Campus Housing 101</h3>
+                <p>USC Housing partners with Off-Campus Housing 101 to list rentals from private landlords near the University Park and Health Sciences campuses.</p>
+            </article>
+            <article class="card">
+                <h3>Student Basic Needs</h3>
+                <p>Offers off-campus housing referrals and support for students facing housing insecurity, including help reviewing campus and community resources.</p>
+            </article>
+            <article class="card">
+                <h3>Campus Support &amp; Intervention</h3>
+                <p>Helps students through difficult situations, including financial or personal challenges that affect housing. Call 213-740-0411.</p>
+            </article>
         </div>
         <p class="muted small spaced-top">HomeSC is a student project and not an official USC service. This page is general information, not legal advice.</p>
     </div>
@@ -129,7 +158,10 @@ page_hero('Resources', 'Everything you need<br><em>to rent with confidence.</em>
 
 <section class="cta-band">
     <div class="wrap">
-        <div><h2>Ready to find your place?</h2><p>Search homes by neighborhood, budget and walking time.</p></div>
+        <div>
+            <h2>Ready to find your place?</h2>
+            <p>Search homes by neighborhood, budget and walking time.</p>
+        </div>
         <a class="button large" href="search.php">Start searching →</a>
     </div>
 </section>

@@ -19,23 +19,28 @@ $reviews = [
 site_header();
 ?>
 <div class="notice-banner" role="note">
-    <div class="wrap"><p><strong>Placeholder content.</strong> The reviews below are sample cards to show the layout and will be replaced with real student reviews from the HomeSC database in the final build.</p></div>
+    <div class="wrap">
+        <p><strong>Placeholder content.</strong> The reviews below are sample cards to show the layout and will be replaced with real student reviews from the HomeSC database in the final build.</p>
+    </div>
 </div>
 <?php
-page_hero('Student reviews', 'Hear it from<br><em>the people who lived there.</em>',
-    'Read about homes near campus before you sign.');
+page_hero(
+    'Student reviews',
+    'Hear it from<br><em>the people who lived there.</em>',
+    'Read about homes near campus before you sign.'
+);
 ?>
 <section class="section">
     <div class="wrap">
         <div class="card-grid">
             <?php foreach ($reviews as [$rating, $property, $area, $text, $reviewer, $date]) { ?>
-            <article class="card review-card">
-                <p class="stars" aria-label="<?= $rating ?> out of 5 stars"><?= str_repeat('★', $rating) ?><span><?= str_repeat('★', 5 - $rating) ?></span></p>
-                <h3><?= escape($property) ?></h3>
-                <p class="review-area"><?= escape($area) ?></p>
-                <blockquote><?= escape($text) ?></blockquote>
-                <p class="review-meta"><?= escape($reviewer) ?> · <?= escape($date) ?></p>
-            </article>
+                <article class="card review-card">
+                    <p class="stars" aria-label="<?= $rating ?> out of 5 stars"><?= str_repeat('★', $rating) ?><span><?= str_repeat('★', 5 - $rating) ?></span></p>
+                    <h3><?= escape($property) ?></h3>
+                    <p class="review-area"><?= escape($area) ?></p>
+                    <blockquote><?= escape($text) ?></blockquote>
+                    <p class="review-meta"><?= escape($reviewer) ?> · <?= escape($date) ?></p>
+                </article>
             <?php } ?>
         </div>
     </div>
@@ -53,7 +58,10 @@ page_hero('Student reviews', 'Hear it from<br><em>the people who lived there.</e
 
 <section class="cta-band">
     <div class="wrap">
-        <div><h2>Ready to find your place?</h2><p>Search homes by neighborhood, budget and walking time.</p></div>
+        <div>
+            <h2>Ready to find your place?</h2>
+            <p>Search homes by neighborhood, budget and walking time.</p>
+        </div>
         <a class="button large" href="search.php">Start searching →</a>
     </div>
 </section>

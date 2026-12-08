@@ -17,7 +17,7 @@ unset($_SESSION['favorite_notice']);
     <title><?= $isResults ? 'Browse listings' : 'Find a home' ?> — HomeSC</title>
     <link rel="icon" href="assets/logo.svg" type="image/svg+xml">
     <link rel="stylesheet" href="assets/fonts/fonts.css">
-    <link rel="stylesheet" href="browse.css">
+    <link rel="stylesheet" href="browse.css?v=<?= filemtime(__DIR__ . '/browse.css') ?>">
     <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="anonymous">
     <link rel="stylesheet" href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css">
 </head>
@@ -93,13 +93,16 @@ unset($_SESSION['favorite_notice']);
                     </div>
                 <?php } else { ?>
                     <div id="map" class="listing-map" aria-label="Map of homes near USC"></div>
-                    <p class="map-note">Each pin groups offers at one property. Distances are straight-line estimates to USC.</p>
+                    <p class="map-note"><span class="pin-key">Room rate</span><span class="pin-key unit-key">Entire unit</span> Starting monthly rent. Hover or tap for a property preview.</p>
                     <div class="home-grid">
                         <?php foreach ($homes as $home) {
                             $photo = photo_source($home['photo_url'] ?? '');
-                            $url = 'details.php?property_id=' . (int) $home['property_id'] . '&listing_id=' . (int) $home['listing_id'];
+                            $url = 'details.php?property_id=' . (int) $home['property_id'];
                             $name = $home['property_name'] ?? 'Home near USC'; ?>
-                            <article class="home-card">
+                            <article class="home-card" data-property="<?= (int)$home['property_id'] ?>"
+                                     data-lat="<?= escape($home['latitude']) ?>" data-lng="<?= escape($home['longitude']) ?>"
+                                     data-basis="<?= escape($home['rent_basis']) ?>"
+                                     data-price="<?= escape('$' . number_format((float)$home['monthly_rent'])) ?>">
                                 <a class="photo-link" href="<?= escape($url) ?>" aria-label="View <?= escape($name) ?>"><img src="<?= escape($photo ?: 'assets/no-photo.svg') ?>" alt="<?= $photo ? escape($name . ' property photo') : '' ?>" loading="lazy" width="900" height="506"></a>
                                 <form action="favorite.php" method="post" class="save-form">
                                     <input type="hidden" name="csrf_token" value="<?= escape($csrfToken) ?>"><input type="hidden" name="property_id" value="<?= (int)$home['property_id'] ?>"><input type="hidden" name="action" value="<?= isset($savedIds[(int)$home['property_id']]) ? 'unsave' : 'save' ?>"><input type="hidden" name="return_to" value="<?= escape($returnTo) ?>">
@@ -128,6 +131,7 @@ unset($_SESSION['favorite_notice']);
     <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin="anonymous"></script>
     <script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
     <script src="https://unpkg.com/@maplibre/maplibre-gl-leaflet@0.0.22/leaflet-maplibre-gl.js"></script>
+    <script src="property-map.js?v=<?= filemtime(__DIR__ . '/property-map.js') ?>"></script>
     <script nonce="<?= escape($nonce) ?>">
         const form = document.querySelector('.search-panel');
         let filterTimer;
@@ -146,7 +150,7 @@ unset($_SESSION['favorite_notice']);
         if (mapElement && window.L && window.maplibregl && L.maplibreGL) {
             try {
                 const map = L.map(mapElement, {
-                    minZoom: 1
+                    minZoom: 11, zoomSnap: 0.25, scrollWheelZoom: true, touchZoom: true, doubleClickZoom: true, zoomControl: true
                 }).setView([34.0224, -118.2851], 14);
                 map.attributionControl.addAttribution('<a href="https://openfreemap.org/">OpenFreeMap</a> | &copy; <a href="https://openmaptiles.org/">OpenMapTiles</a> | Data &copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors');
                 const layer = L.maplibreGL({
@@ -181,36 +185,7 @@ unset($_SESSION['favorite_notice']);
                     }),
                     interactive: false
                 }).addTo(map);
-                const homes = <?= json_encode(array_values(array_map(function ($home) {
-                                    return ['lat' => $home['latitude'], 'lng' => $home['longitude'], 'name' => $home['property_name'], 'rent' => rent_label($home), 'property_id' => (int)$home['property_id'], 'listing_id' => (int)$home['listing_id']];
-                                }, array_filter($homes, function ($home) {
-                                    return is_numeric($home['latitude'] ?? null) && is_numeric($home['longitude'] ?? null);
-                                }))), JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT) ?>;
-                if (homes.length) {
-                    map.fitBounds([[34.0224, -118.2851], ...homes.map(h => [Number(h.lat), Number(h.lng)])],
-                        {padding: [36, 44], maxZoom: 15});
-                }
-                homes.forEach(home => {
-                    const popup = document.createElement('div');
-                    const title = document.createElement('strong');
-                    title.textContent = home.name || 'Home near USC';
-                    popup.appendChild(title);
-                    const link = document.createElement('a');
-                    link.href = 'details.php?property_id=' + home.property_id + '&listing_id=' + home.listing_id;
-                    link.textContent = 'From ' + home.rent + ' · View availability';
-                    popup.appendChild(link);
-                    const icon = L.divIcon({
-                        className: 'house-marker',
-                        html: '<span></span>',
-                        iconSize: [28, 36],
-                        iconAnchor: [14, 36],
-                        popupAnchor: [0, -34]
-                    });
-                    L.marker([Number(home.lat), Number(home.lng)], {
-                        icon,
-                        title: home.name || 'View home'
-                    }).addTo(map).bindPopup(popup, {maxHeight: 240});
-                });
+                addPropertyPins(map, document.querySelectorAll('.home-grid .home-card'));
             } catch (error) {
                 mapUnavailable();
             }

@@ -1396,7 +1396,7 @@ function icon($name)
                 <?php foreach ($featured as $home) {
                     $isSaved = isset($savedIds[(int) $home['property_id']]);
                     $photoUrl = photo_source($home['photo_url'] ?? '');
-                    $detailUrl = 'details.php?property_id=' . (int) $home['property_id'] . '&listing_id=' . (int) $home['listing_id'];
+                    $detailUrl = 'details.php?property_id=' . (int) $home['property_id'];
                 ?>
                     <article class="home-card">
                         <div class="card-photo">

@@ -13,13 +13,14 @@ $notice = '';
 $savedIds = [];
 $favoriteNotice = $_SESSION['favorite_notice'] ?? '';
 unset($_SESSION['favorite_notice']);
-if (!$propertyId || !$listingId) {
+if (!$propertyId || (isset($_GET['listing_id']) && !$listingId)) {
     http_response_code(404);
     $errorMessage = 'Listing not found.';
 } else try {
     $db = browse_database();
-    $stmt = $db->prepare('SELECT h.*, l.title, l.last_seen_at, p.description, p.city, p.state, p.zip_code, l.available_until, l.listing_url, l.security_deposit, l.application_fee, l.utilities_included FROM vw_housing_overview h INNER JOIN properties p ON p.property_id = h.property_id INNER JOIN listings l ON l.listing_id = h.listing_id WHERE h.property_id = ? AND h.listing_id = ? AND l.status = \'active\' AND (l.available_until IS NULL OR l.available_until >= CURDATE()) LIMIT 1');
-    $stmt->bind_param('ii', $propertyId, $listingId);
+    $stmt = $db->prepare('SELECT h.*, l.title, l.last_seen_at, p.description, p.city, p.state, p.zip_code, l.available_until, l.listing_url, l.security_deposit, l.application_fee, l.utilities_included FROM vw_housing_overview h INNER JOIN properties p ON p.property_id = h.property_id INNER JOIN listings l ON l.listing_id = h.listing_id WHERE h.property_id = ? AND (? IS NULL OR h.listing_id = ?) AND l.status = \'active\' AND (l.available_until IS NULL OR l.available_until >= CURDATE()) ORDER BY h.monthly_rent, h.listing_id LIMIT 1');
+    $requestedListing = $listingId ?: null;
+    $stmt->bind_param('iii', $propertyId, $requestedListing, $requestedListing);
     $stmt->execute();
     $rows = browse_statement_rows($stmt);
     $home = $rows[0] ?? null;
@@ -28,6 +29,7 @@ if (!$propertyId || !$listingId) {
         http_response_code(404);
         $errorMessage = 'Listing not found.';
     } else {
+        $listingId = (int)$home['listing_id'];
         if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             if (!$userId) {
                 header('Location: login.php?return_to=' . rawurlencode('details.php?property_id=' . $propertyId . '&listing_id=' . $listingId . '#reviews'), true, 303);
@@ -132,7 +134,7 @@ if (!$propertyId || !$listingId) {
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title><?= escape($home['property_name'] ?? 'Listing') ?> — HomeSC</title>
     <link rel="stylesheet" href="assets/fonts/fonts.css">
-    <link rel="stylesheet" href="browse.css">
+    <link rel="stylesheet" href="browse.css?v=<?= filemtime(__DIR__.'/browse.css') ?>">
 </head>
 
 <body>
@@ -167,7 +169,7 @@ if (!$propertyId || !$listingId) {
                 <section class="detail-photos" aria-label="Property photos">
                     <?php foreach ($gallery as $src => $caption) { ?>
                         <a class="photo-open" href="<?= escape($src) ?>" aria-label="View full screen, <?= escape($caption) ?>">
-                            <img src="<?= escape($src) ?>" alt="<?= escape($caption) ?>">
+                            <img src="<?= escape($src) ?>" loading="lazy" alt="<?= escape($caption) ?>">
                         </a>
                     <?php } ?>
                     <?php if ($count >= 3) { ?>
@@ -185,7 +187,7 @@ if (!$propertyId || !$listingId) {
                         <span class="photo-count" aria-live="polite"></span>
                     <?php } ?>
                 </dialog>
-                <script src="gallery.js" defer></script>
+                <script src="gallery.js?v=<?= filemtime(__DIR__.'/gallery.js') ?>" defer></script>
             <?php } else { ?>
                 <p>No property photos available.</p>
             <?php } ?>

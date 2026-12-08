@@ -5,10 +5,16 @@
     const slides = [...gallery.querySelectorAll('.photo-open')];
     const expanded = viewer.querySelector('img');
     const carousel = slides.length >= 3;
+    const wide = matchMedia('(min-width: 760px)');
+    wide.addEventListener('change', () => show(current));
     let current = 0;
     function show(index) {
         current = (index + slides.length) % slides.length;
-        if (carousel) slides.forEach((slide, i) => { slide.hidden = i !== current; });
+        if (carousel) slides.forEach((slide, i) => {
+            const offset = (i - current + slides.length) % slides.length;
+            slide.hidden = offset >= (wide.matches ? 3 : 1);
+            slide.style.order = offset;
+        });
         const image = slides[current].querySelector('img');
         expanded.src = image.src;
         expanded.alt = image.alt;

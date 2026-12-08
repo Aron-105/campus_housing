@@ -21,9 +21,6 @@ function property_summary(array $home): string {
     if (isset($home['usc_distance_meters'])) {
         $parts[] = number_format($home['usc_distance_meters'] / 1609.344, 1) . ' mi to USC';
     }
-    if (!empty($home['last_seen_at'])) {
-        $parts[] = 'Checked ' . date('M j, Y', strtotime($home['last_seen_at']));
-    }
     return implode(' · ', $parts);
 }
 
@@ -42,9 +39,6 @@ function listing_dates(array $home): string {
     if (!empty($home['available_from'])) {
         $date = $home['available_from'];
         $dates[] = $date <= date('Y-m-d') ? 'Available now' : 'Available ' . date('M j, Y', strtotime($date));
-    }
-    if (!empty($home['last_seen_at'])) {
-        $dates[] = 'Checked ' . date('M j, Y', strtotime($home['last_seen_at']));
     }
     return implode(' · ', $dates);
 }

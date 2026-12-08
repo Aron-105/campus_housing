@@ -64,8 +64,8 @@ try {
     // Save or remove a favorite using the signed-in user's session ID.
     if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $step = 'Check property in listings';
-        $statement = $mysql->prepare("SELECT property_id FROM listings
-            WHERE property_id = ? AND status = 'active'
+        $statement = $mysql->prepare("SELECT l.property_id FROM listings l JOIN properties p ON p.property_id=l.property_id
+            WHERE l.property_id = ? AND p.status='published' AND l.status = 'active'
             AND (available_until IS NULL OR available_until >= CURDATE()) LIMIT 1");
         $statement->bind_param('i', $propertyId);
         $statement->execute();
@@ -92,7 +92,7 @@ try {
 
     // Load real listings. The view provides names, prices, rooms and review scores.
     $step = 'Load listings from vw_housing_overview, listings and photos';
-    $sql = "SELECT h.*, l.created_at AS listing_created_at,
+    $sql = "SELECT h.*, l.listing_url, l.last_seen_at, l.created_at AS listing_created_at,
                (SELECT ph.file_url FROM photos ph
                 WHERE ph.property_id = h.property_id
                   AND (ph.unit_id = h.unit_id OR ph.unit_id IS NULL)
@@ -102,7 +102,7 @@ try {
             FROM vw_housing_overview h
             INNER JOIN listings l ON l.listing_id = h.listing_id
             WHERE h.listing_status = 'active'
-              AND (l.available_until IS NULL OR l.available_until >= CURDATE())";
+              AND (l.available_until IS NULL OR l.available_until >= CURDATE()) ORDER BY GREATEST(l.available_from, CURDATE()), h.monthly_rent, h.listing_id";
     $result = $mysql->query($sql);
     while ($row = $result->fetch_assoc()) {
         $homes[] = $row;
@@ -124,7 +124,7 @@ try {
     $errorMessage = $step . ' — ' . basename($error->getFile()) . ':' . $error->getLine()
         . ' — ' . $error->getMessage();
 }
-$featured = featured_homes($homes);
+$featured = array_slice(property_cards($homes), 0, 3);
 $neighborhoods = array_values(array_unique(array_filter(array_column($homes, 'neighborhood'))));
 sort($neighborhoods);
 $notice = $_SESSION['favorite_notice'] ?? '';
@@ -1320,6 +1320,10 @@ function icon($name)
                 transition: none !important;
             }
         }
+
+.home-card .price { white-space:normal; font-size:16px; margin:5px 0; }
+.home-card .card-heading, .home-card .card-title-row { display:block; }
+.source-link { display:inline-block; margin-top:9px; text-decoration:underline; font-size:14px; }
     </style>
 </head>
 
@@ -1397,9 +1401,8 @@ function icon($name)
                     <article class="home-card">
                         <div class="card-photo">
                             <a href="<?= escape($detailUrl) ?>" aria-label="View <?= escape($home['property_name']) ?>">
-                                <img src="<?= escape($photoUrl ?: DEFAULT_LISTING_PHOTO) ?>" alt="<?= $photoUrl ? escape($home['property_name'] . ' interior') : '' ?>" width="900" height="506" loading="lazy">
+                                <img src="<?= escape($photoUrl ?: 'assets/no-photo.svg') ?>" alt="<?= $photoUrl ? escape($home['property_name'] . ' property photo') : '' ?>" width="900" height="506" loading="lazy">
                             </a>
-                            <span class="badge"><?= escape($home['badge']) ?></span>
                             <form class="favorite-form" action="index.php" method="post">
                                 <input type="hidden" name="csrf_token" value="<?= escape($csrfToken) ?>">
                                 <input type="hidden" name="property_id" value="<?= (int) $home['property_id'] ?>">
@@ -1409,11 +1412,12 @@ function icon($name)
                         </div>
                         <div class="card-heading">
                             <h3><a href="<?= escape($detailUrl) ?>"><?= escape($home['property_name']) ?></a></h3>
-                            <p class="price"><?php if (isset($home['monthly_rent'])) { ?>$<?= number_format((float) $home['monthly_rent']) ?><small>/mo</small><?php } ?></p>
+                            <p class="price">From <?= escape(rent_label($home)) ?></p>
                         </div>
                         <p class="neighborhood"><?= escape($home['neighborhood'] ?? '') ?></p>
                         <?php if (!empty($home['review_count']) && isset($home['average_rating'])) { ?><p class="rating"><?= escape(number_format((float)$home['average_rating'], 1)) ?> / 5 · <?= (int)$home['review_count'] ?> reviews</p><?php } ?>
-                        <p class="specs"><?= escape(home_specs($home)) ?><?php if (!empty($home['rent_basis'])) { ?><span class="rent-basis"> · <?= escape($home['rent_basis']) ?></span><?php } ?></p>
+                        <p class="specs"><?= escape(property_summary($home)) ?></p>
+                        <?php if ($source = original_url($home)) { ?><a class="source-link" href="<?= escape($source) ?>" target="_blank" rel="noopener noreferrer">Original listing ↗</a><?php } ?>
                     </article>
                 <?php } ?>
             </div>
@@ -1427,10 +1431,10 @@ function icon($name)
                 </div>
                 <div class="collection-grid">
                     <?php $collections = [
-                        ['01', 'pin', 'Near Campus', 'Under a 15-minute walk', 'max_walk=15'],
-                        ['02', 'key', '1+ Bedrooms', 'Homes with at least one bedroom', 'bedrooms=1'],
-                        ['03', 'people', 'Larger Apartments', 'Room for more', 'bedrooms=2'],
-                        ['04', 'wallet', 'Budget Friendly', 'Great homes under $1,200', 'max_rent=1200'],
+                        ['01', 'pin', 'Near Campus', 'About a 15-minute walk', 'max_walk=15'],
+                        ['02', 'key', '1+ Bedrooms', 'Includes rooms in shared homes', 'bedrooms=1'],
+                        ['03', 'people', 'Larger Homes', 'Room for more', 'bedrooms=2'],
+                        ['04', 'wallet', 'Budget Friendly', 'Offers up to $1,200', 'max_rent=1200'],
                     ];
                     foreach ($collections as $collection) { ?>
                         <a class="collection" href="results.php?<?= escape($collection[4]) ?>">

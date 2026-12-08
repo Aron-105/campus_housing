@@ -59,7 +59,7 @@ unset($_SESSION['favorite_notice']);
                     <details class="more-filters" <?= $extraOpen ? 'open' : '' ?>>
                         <summary>More filters <span aria-hidden="true">⌄</span></summary>
                         <div class="extra-fields">
-                            <div class="field"><label for="max-walk">Walk to campus</label><select id="max-walk" name="max_walk">
+                            <div class="field"><label for="max-walk">Estimated walk to campus</label><select id="max-walk" name="max_walk">
                                     <option value="">Any distance</option>
                                     <?php foreach ([10, 15, 20, 30] as $minutes) { ?><option value="<?= $minutes ?>" <?= $filters['max_walk'] === $minutes ? 'selected' : '' ?>>About <?= $minutes ?> minutes or less</option><?php } ?>
                                 </select></div>
@@ -93,24 +93,25 @@ unset($_SESSION['favorite_notice']);
                     </div>
                 <?php } else { ?>
                     <div id="map" class="listing-map" aria-label="Map of homes near USC"></div>
-                    <p class="map-note">Only homes with coordinates appear on the map.</p>
+                    <p class="map-note">Each pin groups offers at one property. Distances are straight-line estimates to USC.</p>
                     <div class="home-grid">
                         <?php foreach ($homes as $home) {
                             $photo = photo_source($home['photo_url'] ?? '');
                             $url = 'details.php?property_id=' . (int) $home['property_id'] . '&listing_id=' . (int) $home['listing_id'];
                             $name = $home['property_name'] ?? 'Home near USC'; ?>
                             <article class="home-card">
-                                <a class="photo-link" href="<?= escape($url) ?>" aria-label="View <?= escape($name) ?>"><img src="<?= escape($photo ?: DEFAULT_LISTING_PHOTO) ?>" alt="<?= $photo ? escape($name . ' interior') : '' ?>" loading="lazy" width="900" height="506"></a>
+                                <a class="photo-link" href="<?= escape($url) ?>" aria-label="View <?= escape($name) ?>"><img src="<?= escape($photo ?: 'assets/no-photo.svg') ?>" alt="<?= $photo ? escape($name . ' property photo') : '' ?>" loading="lazy" width="900" height="506"></a>
                                 <form action="favorite.php" method="post" class="save-form">
                                     <input type="hidden" name="csrf_token" value="<?= escape($csrfToken) ?>"><input type="hidden" name="property_id" value="<?= (int)$home['property_id'] ?>"><input type="hidden" name="action" value="<?= isset($savedIds[(int)$home['property_id']]) ? 'unsave' : 'save' ?>"><input type="hidden" name="return_to" value="<?= escape($returnTo) ?>">
                                     <button type="submit" class="save-button" aria-pressed="<?= isset($savedIds[(int)$home['property_id']]) ? 'true' : 'false' ?>" aria-label="<?= isset($savedIds[(int)$home['property_id']]) ? 'Remove ' : 'Save ' ?><?= escape($name) ?><?= isset($savedIds[(int)$home['property_id']]) ? ' from saved homes' : '' ?>"><?= isset($savedIds[(int)$home['property_id']]) ? '♥ Saved' : '♡ Save home' ?></button>
                                 </form>
-                                <div class="card-content"><?php if (($home['listing_status'] ?? '') !== 'active' || (!empty($home['listing_available_until']) && $home['listing_available_until'] < date('Y-m-d'))) { ?><p class="availability">Not currently available</p><?php } ?><div class="card-title-row">
-                                        <h3><a href="<?= escape($url) ?>"><?= escape($name) ?></a></h3><?php if (isset($home['monthly_rent'])) { ?><p class="price">$<?= number_format((float) $home['monthly_rent']) ?><small>/mo</small></p><?php } ?>
+                                <div class="card-content"><div class="card-title-row">
+                                        <h3><a href="<?= escape($url) ?>"><?= escape($name) ?></a></h3><?php if (isset($home['monthly_rent'])) { ?><p class="price">From <?= escape(rent_label($home)) ?></p><?php } ?>
                                     </div>
                                     <p class="neighborhood"><?= escape($home['neighborhood'] ?? 'Location unavailable') ?></p>
                                     <?php if (!empty($home['review_count']) && isset($home['average_rating'])) { ?><p class="rating"><?= escape(number_format((float)$home['average_rating'], 1)) ?> / 5 · <?= (int)$home['review_count'] ?> reviews</p><?php } ?>
-                                    <p class="specs"><?= escape(home_specs($home)) ?><?php if (!empty($home['rent_basis'])) { ?> <span>· <?= escape($home['rent_basis']) ?></span><?php } ?></p>
+                                    <p class="specs"><?= escape(property_summary($home)) ?></p>
+                                    <?php if ($source = original_url($home)) { ?><a class="source-link" href="<?= escape($source) ?>" target="_blank" rel="noopener noreferrer">Original listing ↗</a><?php } ?>
                                 </div>
                             </article>
                         <?php } ?>
@@ -181,28 +182,23 @@ unset($_SESSION['favorite_notice']);
                     interactive: false
                 }).addTo(map);
                 const homes = <?= json_encode(array_values(array_map(function ($home) {
-                                    return ['lat' => $home['latitude'], 'lng' => $home['longitude'], 'name' => $home['property_name'], 'rent' => $home['monthly_rent'], 'specs' => home_specs($home), 'property_id' => (int)$home['property_id'], 'listing_id' => (int)$home['listing_id']];
+                                    return ['lat' => $home['latitude'], 'lng' => $home['longitude'], 'name' => $home['property_name'], 'rent' => rent_label($home), 'property_id' => (int)$home['property_id'], 'listing_id' => (int)$home['listing_id']];
                                 }, array_filter($homes, function ($home) {
                                     return is_numeric($home['latitude'] ?? null) && is_numeric($home['longitude'] ?? null);
                                 }))), JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT) ?>;
-                const properties = new Map();
+                if (homes.length) {
+                    map.fitBounds([[34.0224, -118.2851], ...homes.map(h => [Number(h.lat), Number(h.lng)])],
+                        {padding: [36, 44], maxZoom: 15});
+                }
                 homes.forEach(home => {
-                    if (!properties.has(home.property_id)) properties.set(home.property_id, []);
-                    properties.get(home.property_id).push(home);
-                });
-                properties.forEach(listings => {
-                    const home = listings[0];
                     const popup = document.createElement('div');
                     const title = document.createElement('strong');
                     title.textContent = home.name || 'Home near USC';
                     popup.appendChild(title);
-                    listings.forEach((listing, index) => {
-                        const link = document.createElement('a');
-                        link.href = 'details.php?property_id=' + listing.property_id + '&listing_id=' + listing.listing_id;
-                        const price = listing.rent !== null && listing.rent !== '' ? '$' + Number(listing.rent).toLocaleString() + '/mo' : 'Rent unavailable';
-                        link.textContent = price + (listing.specs ? ' · ' + listing.specs : '') + ' — View listing';
-                        popup.appendChild(link);
-                    });
+                    const link = document.createElement('a');
+                    link.href = 'details.php?property_id=' + home.property_id + '&listing_id=' + home.listing_id;
+                    link.textContent = 'From ' + home.rent + ' · View availability';
+                    popup.appendChild(link);
                     const icon = L.divIcon({
                         className: 'house-marker',
                         html: '<span></span>',
@@ -213,7 +209,7 @@ unset($_SESSION['favorite_notice']);
                     L.marker([Number(home.lat), Number(home.lng)], {
                         icon,
                         title: home.name || 'View home'
-                    }).addTo(map).bindPopup(popup);
+                    }).addTo(map).bindPopup(popup, {maxHeight: 240});
                 });
             } catch (error) {
                 mapUnavailable();

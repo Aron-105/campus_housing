@@ -19,4 +19,8 @@ function field($listing, $key) { return escape(is_scalar($listing[$key] ?? null)
 <label for="available_from">Available from</label><input id="available_from" name="available_from" type="date" value="<?= field($listing, 'available_from') ?>">
 <label for="available_until">Available until</label><input id="available_until" name="available_until" type="date" value="<?= field($listing, 'available_until') ?>">
 <label for="listing_url">Original listing link</label><input id="listing_url" name="listing_url" type="url" maxlength="500" value="<?= field($listing, 'listing_url') ?>">
+<?php if (!empty($id)) { ?>
+    <label><input type="checkbox" name="rechecked" value="1"> I checked the price and availability with the source today</label>
+    <?php if (!empty($listing['last_seen_at'])) { ?><small>Last checked <?= escape($listing['last_seen_at']) ?></small><?php } ?>
+<?php } ?>
 <button type="submit" class="btn"<?= $adminPreview ? ' disabled' : '' ?>><?= escape($buttonText) ?></button> <a class="btn btn-outline" href="index.php">Cancel</a></form>

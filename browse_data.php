@@ -34,19 +34,19 @@ function browse_neighborhoods(mysqli $db) {
     $result = $db->query("SELECT DISTINCT h.neighborhood
         FROM vw_housing_overview h
         INNER JOIN listings l ON l.listing_id = h.listing_id
-        WHERE h.neighborhood IS NOT NULL AND h.neighborhood <> ''
+        WHERE l.status = 'active' AND (l.available_until IS NULL OR l.available_until >= CURDATE()) AND h.neighborhood IS NOT NULL AND h.neighborhood <> ''
         ORDER BY h.neighborhood");
     return array_column($result->fetch_all(MYSQLI_ASSOC), 'neighborhood');
 }
 
 function browse_unit_types(mysqli $db) {
-    $result = $db->query("SELECT DISTINCT unit_type FROM vw_housing_overview
-        WHERE unit_type IS NOT NULL AND unit_type <> '' ORDER BY unit_type");
+    $result = $db->query("SELECT DISTINCT unit_type FROM vw_housing_overview h JOIN listings l ON l.listing_id=h.listing_id
+        WHERE l.status = 'active' AND (l.available_until IS NULL OR l.available_until >= CURDATE()) AND unit_type IS NOT NULL AND unit_type <> '' ORDER BY unit_type");
     return array_column($result->fetch_all(MYSQLI_ASSOC), 'unit_type');
 }
 
 function browse_listings(mysqli $db, array $filters) {
-    $where = [];
+    $where = ["l.status = 'active' AND (l.available_until IS NULL OR l.available_until >= CURDATE())"];
     $params = [];
 
     if ($filters['location'] !== '') {
@@ -79,7 +79,7 @@ function browse_listings(mysqli $db, array $filters) {
         $params[] = $filters['unit_type'];
     }
 
-    $sql = "SELECT h.*, p.latitude, p.longitude, l.created_at AS listing_created_at,
+    $sql = "SELECT h.*, l.listing_url, l.last_seen_at, p.latitude, p.longitude, l.created_at AS listing_created_at,
         l.available_until AS listing_available_until,
         (SELECT ph.file_url FROM photos ph
          WHERE ph.property_id = h.property_id
@@ -91,7 +91,7 @@ function browse_listings(mysqli $db, array $filters) {
         INNER JOIN listings l ON l.listing_id = h.listing_id
         INNER JOIN properties p ON p.property_id = h.property_id " .
         ($where ? ' WHERE ' . implode(' AND ', $where) : '') .
-        ' ORDER BY l.created_at DESC, h.listing_id DESC';
+        ' ORDER BY GREATEST(l.available_from, CURDATE()), h.monthly_rent, h.listing_id';
     $statement = $db->prepare($sql);
     if ($params) {
         $types = implode('', array_map(function ($value) {
@@ -105,7 +105,7 @@ function browse_listings(mysqli $db, array $filters) {
     $statement->execute();
     $rows = browse_statement_rows($statement);
     $statement->close();
-    return $rows;
+    return property_cards($rows);
 }
 
 

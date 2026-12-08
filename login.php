@@ -114,9 +114,9 @@ if ($userId) {
         $account = $rows[0] ?? null;
         if (!$account) { account_logout(); header('Location: login.php', true, 303); exit; }
         $isAdmin = account_is_admin($db, $userId);
-        $stmt = $db->prepare('SELECT p.property_id, p.name, (SELECT h.listing_id FROM vw_housing_overview h WHERE h.property_id = p.property_id ORDER BY h.listing_id DESC LIMIT 1) AS listing_id FROM saved_properties s JOIN properties p ON p.property_id = s.property_id WHERE s.user_id = ? ORDER BY s.saved_at DESC');
+        $stmt = $db->prepare('SELECT p.property_id, p.name, (SELECT h.listing_id FROM vw_housing_overview h JOIN listings l ON l.listing_id=h.listing_id WHERE h.property_id = p.property_id AND l.status = \'active\' AND (l.available_until IS NULL OR l.available_until >= CURDATE()) ORDER BY h.listing_id DESC LIMIT 1) AS listing_id FROM saved_properties s JOIN properties p ON p.property_id = s.property_id WHERE s.user_id = ? ORDER BY s.saved_at DESC');
         $stmt->bind_param('i', $userId); $stmt->execute(); $savedHomes = browse_statement_rows($stmt); $stmt->close();
-        $stmt = $db->prepare('SELECT p.property_id, p.name, r.overall_rating, r.body, (SELECT h.listing_id FROM vw_housing_overview h WHERE h.property_id = p.property_id ORDER BY h.listing_id DESC LIMIT 1) AS listing_id FROM reviews r JOIN properties p ON p.property_id = r.property_id WHERE r.user_id = ? AND r.source_id IS NULL ORDER BY r.review_date DESC, r.review_id DESC');
+        $stmt = $db->prepare('SELECT p.property_id, p.name, r.overall_rating, r.body, (SELECT h.listing_id FROM vw_housing_overview h JOIN listings l ON l.listing_id=h.listing_id WHERE h.property_id = p.property_id AND l.status = \'active\' AND (l.available_until IS NULL OR l.available_until >= CURDATE()) ORDER BY h.listing_id DESC LIMIT 1) AS listing_id FROM reviews r JOIN properties p ON p.property_id = r.property_id WHERE r.user_id = ? AND r.source_id IS NULL ORDER BY r.review_date DESC, r.review_id DESC');
         $stmt->bind_param('i', $userId); $stmt->execute(); $reviews = browse_statement_rows($stmt); $stmt->close();
     } catch (Throwable $e) {
         error_log('HomeSC account details: ' . $e->getMessage());

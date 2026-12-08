@@ -1,4 +1,5 @@
 <?php
+date_default_timezone_set('America/Los_Angeles');
 require_once __DIR__ . '/helpers.php';
 require_once __DIR__ . '/account_helpers.php';
 error_reporting(E_ALL);

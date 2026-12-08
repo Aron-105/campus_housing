@@ -108,6 +108,9 @@ function admin_save(mysqli $db, array $input, ?int $id) {
         $stmt->bind_param('iississss', $propertyId, $unitId, $title, $rent, $basisId, $status, $from, $until, $url);
     }
     $stmt->execute(); $stmt->close();
+    if ($id && ($input['rechecked'] ?? '') === '1') {
+        admin_query($db, 'UPDATE listings SET last_seen_at=NOW() WHERE listing_id=?', [$id])->close();
+    }
     admin_save_amenities($db, $input, $unitId);
 }
 

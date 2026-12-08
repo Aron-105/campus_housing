@@ -17,7 +17,7 @@ try {
             AND h.listing_id = (
                 SELECT MAX(public_home.listing_id)
                 FROM vw_housing_overview public_home
-                WHERE public_home.property_id = r.property_id
+                JOIN listings l ON l.listing_id=public_home.listing_id WHERE public_home.property_id = r.property_id AND l.status = 'active' AND (l.available_until IS NULL OR l.available_until >= CURDATE())
             )
         WHERE r.status = 'published'
         ORDER BY r.review_date DESC, r.review_id DESC")->fetch_all(MYSQLI_ASSOC);

@@ -20,7 +20,7 @@ A PHP site for browsing student housing near USC.
 
 5. Open `http://localhost:8000`.
 
-The homepage and `search.php` submit filters to `results.php`, which reads matching listings from MySQL. Results include inactive and expired listings for the class assignment, labeled "Not currently available." Listing details read the same database; student sign-in requires the setup below.
+The homepage and `search.php` submit filters to `results.php`, which reads matching listings from MySQL. Public results show active offers at published properties through their stated end date. Prices are labeled by rent basis. Listing details read the same database; student sign-in requires the setup below.
 
 ## Accounts and listing administration
 
@@ -28,7 +28,7 @@ Users can register and log in with an email address and password. Passwords are 
 
 Back up the database and inspect `schema.sql` before applying its statements. If `is_admin` already exists, skip its ALTER statement; apply the account features migration once. The application database user needs SELECT, INSERT, UPDATE, and DELETE access to `login_attempts`, as well as permission to update the new user fields. Create an account through the site, and have a database administrator set `is_admin = 1` for that account. The application database user needs access to `users`, `listings`, the related property, unit and lookup tables, `reviews`, and `saved_properties`. Use HTTPS on a deployed site. The admin dashboard is at `/admin/`. Create a property, add its units, then create a listing for one of those units. The database blocks deletion of records with dependents. Only listings for published properties appear in the public overview.
 
-The map reads `properties.latitude` and `properties.longitude`; properties without verified coordinates remain in the listing results but have no pin. The map uses OpenFreeMap Positron and does not require an API key. No automated scraper or sync is installed.
+The map reads `properties.latitude` and `properties.longitude`; properties without verified coordinates remain in the listing results but have no pin. The map uses OpenFreeMap Positron and does not require an API key. The one-time [collection and import tools](scraper/README.md) run offline. Administrators maintain prices, availability and check dates after publication. There is no scheduled sync.
 
 
 The account page lets users set a public review display name, change their password, and manage saved homes and reviews. Login and registration attempts are limited to 10 per IP address per 15 minutes, including password-change verification attempts. Deployments behind a proxy must pass the real client address to PHP securely; the application does not trust forwarded headers. Schedule the cleanup query in `schema.sql` to remove old attempt records. Successful login time is stored in `users.last_login_at`. Sessions expire after 30 minutes of inactivity or 12 hours total. Existing sessions created before this change will require users to sign in again.

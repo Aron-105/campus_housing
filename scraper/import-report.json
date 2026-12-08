@@ -1,0 +1,23 @@
+{
+  "checked_local": "2026-12-07",
+  "timezone": "America/Los_Angeles",
+  "source": "https://www.moohousing.com/sitemap.xml",
+  "property_pages_checked": 38,
+  "offers_collected": 856,
+  "excluded": {
+    "address_area_or_radius": 289,
+    "missing_explicit_private_room_or_description": 276,
+    "incomplete_unconfirmed_or_outside_move_in_window": 56,
+    "duplicates": 0
+  },
+  "eligible": 235,
+  "held_back_by_100_offer_limit": 135,
+  "published_offers": 100,
+  "properties": 10,
+  "private_bedrooms": 99,
+  "whole_units": 1,
+  "available_now_at_check": 15,
+  "property_photo_urls": 30,
+  "retired_demo_listings": 28,
+  "repeat_import_new_rows": 0
+}

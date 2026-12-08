@@ -15,7 +15,7 @@ if (!$propertyId || !in_array($action, ['save', 'unsave'], true)) { http_respons
 try {
     $db = browse_database();
     if ($action === 'save') {
-        $stmt = $db->prepare('SELECT property_id FROM vw_housing_overview WHERE property_id = ? LIMIT 1');
+        $stmt = $db->prepare('SELECT property_id FROM vw_housing_overview h JOIN listings l USING (property_id, listing_id) WHERE property_id = ? AND l.status = \'active\' AND (l.available_until IS NULL OR l.available_until >= CURDATE()) LIMIT 1');
         $stmt->bind_param('i', $propertyId); $stmt->execute(); $stmt->store_result(); $exists = $stmt->num_rows > 0; $stmt->close();
         if (!$exists) { http_response_code(404); exit('Home not found.'); }
         $stmt = $db->prepare('INSERT INTO saved_properties (user_id, property_id, saved_at) VALUES (?, ?, NOW()) ON DUPLICATE KEY UPDATE saved_at = saved_at');

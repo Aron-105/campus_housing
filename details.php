@@ -5,6 +5,7 @@ $propertyId = filter_var($_GET['property_id'] ?? null, FILTER_VALIDATE_INT, ['op
 $listingId = filter_var($_GET['listing_id'] ?? null, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1, 'max_range' => 2147483647]]);
 $home = null;
 $photos = [];
+$offers = [];
 $reviews = [];
 $ownReview = null;
 $errorMessage = '';
@@ -17,7 +18,7 @@ if (!$propertyId || !$listingId) {
     $errorMessage = 'Listing not found.';
 } else try {
     $db = browse_database();
-    $stmt = $db->prepare('SELECT h.*, p.description, p.city, p.state, p.zip_code, l.available_until, l.listing_url, l.security_deposit, l.application_fee, l.utilities_included FROM vw_housing_overview h INNER JOIN properties p ON p.property_id = h.property_id INNER JOIN listings l ON l.listing_id = h.listing_id WHERE h.property_id = ? AND h.listing_id = ? LIMIT 1');
+    $stmt = $db->prepare('SELECT h.*, l.title, l.last_seen_at, p.description, p.city, p.state, p.zip_code, l.available_until, l.listing_url, l.security_deposit, l.application_fee, l.utilities_included FROM vw_housing_overview h INNER JOIN properties p ON p.property_id = h.property_id INNER JOIN listings l ON l.listing_id = h.listing_id WHERE h.property_id = ? AND h.listing_id = ? AND l.status = \'active\' AND (l.available_until IS NULL OR l.available_until >= CURDATE()) LIMIT 1');
     $stmt->bind_param('ii', $propertyId, $listingId);
     $stmt->execute();
     $rows = browse_statement_rows($stmt);
@@ -80,6 +81,15 @@ if (!$propertyId || !$listingId) {
             }
         }
         if ($userId) { $savedIds = browse_saved_ids($db, $userId); }
+        $stmt = $db->prepare("SELECT h.*, l.title, l.last_seen_at, l.listing_url, l.available_until,
+                l.security_deposit, l.application_fee, l.lease_length_months
+            FROM vw_housing_overview h JOIN listings l ON l.listing_id=h.listing_id
+            WHERE h.property_id=? AND l.status='active' AND (l.available_until IS NULL OR l.available_until>=CURDATE())
+            ORDER BY (l.listing_id=?) DESC, l.available_from, l.monthly_rent, l.title");
+        $stmt->bind_param('ii', $propertyId, $listingId);
+        $stmt->execute();
+        $offers = browse_statement_rows($stmt);
+        $stmt->close();
         $stmt = $db->prepare('SELECT file_url, caption FROM photos WHERE property_id = ? AND (unit_id = ? OR unit_id IS NULL) AND review_id IS NULL ORDER BY photo_id');
         $unitId = (int)$home['unit_id'];
         $stmt->bind_param('ii', $propertyId, $unitId);
@@ -141,22 +151,69 @@ if (!$propertyId || !$listingId) {
                 <button type="submit" class="save-button" aria-pressed="<?= isset($savedIds[$propertyId]) ? 'true' : 'false' ?>"><?= isset($savedIds[$propertyId]) ? '♥ Saved — remove from saved homes' : '♡ Save home' ?></button>
             </form>
             <p><?= escape(implode(', ', array_filter([$home['street_address'], $home['city'], $home['state'], $home['zip_code']]))) ?></p>
-            <?php if (($home['listing_status'] ?? '') !== 'active' || (!empty($home['available_until']) && $home['available_until'] < date('Y-m-d'))) { ?><p class="availability">Not currently available</p><?php } ?>
-            <div class="detail-photos"><?php $shown = 0;
-                                        foreach ($photos as $photo) {
-                                            $src = photo_source($photo['file_url']);
-                                            if (!$src) {
-                                                continue;
-                                            }
-                                            $shown++; ?><img src="<?= escape($src) ?>" alt="<?= escape($photo['caption'] ?: $home['property_name']) ?>" loading="lazy"><?php }
-                                                                                                                                                                                                                                                                                if (!$shown) { ?><img src="assets/no-photo.svg" alt="No listing photo available"><?php } ?></div>
+
+            <?php $external = original_url($home); if ($external) { ?>
+                <a class="action-link" href="<?= escape($external) ?>" target="_blank" rel="noopener noreferrer">View original listing ↗</a>
+            <?php } ?>
+            <?php
+            $gallery = [];
+            foreach ($photos as $photo) {
+                $src = photo_source($photo['file_url']);
+                if ($src) { $gallery[$src] = $photo['caption'] ?: $home['property_name']; }
+            }
+            $count = count($gallery);
+            ?>
+            <?php if ($count) { ?>
+                <section class="detail-photos" aria-label="Property photos">
+                    <?php foreach ($gallery as $src => $caption) { ?>
+                        <a class="photo-open" href="<?= escape($src) ?>" aria-label="View full screen, <?= escape($caption) ?>">
+                            <img src="<?= escape($src) ?>" alt="<?= escape($caption) ?>">
+                        </a>
+                    <?php } ?>
+                    <?php if ($count >= 3) { ?>
+                        <button class="photo-prev" type="button" aria-label="Previous photo" hidden>‹</button>
+                        <button class="photo-next" type="button" aria-label="Next photo" hidden>›</button>
+                        <span class="photo-count" aria-live="polite" hidden></span>
+                    <?php } ?>
+                </section>
+                <dialog class="photo-viewer" aria-label="Full-screen property photos">
+                    <button class="photo-close" type="button" aria-label="Close full screen" autofocus>×</button>
+                    <img alt="">
+                    <?php if ($count > 1) { ?>
+                        <button class="photo-prev" type="button" aria-label="Previous photo">‹</button>
+                        <button class="photo-next" type="button" aria-label="Next photo">›</button>
+                        <span class="photo-count" aria-live="polite"></span>
+                    <?php } ?>
+                </dialog>
+                <script src="gallery.js" defer></script>
+            <?php } else { ?>
+                <p>No property photos available.</p>
+            <?php } ?>
             <div class="detail-columns">
                 <div>
                     <section>
                         <h2>About this home</h2><?php if (!empty($home['description'])) { ?><p><?= nl2br(escape($home['description'])) ?></p><?php } else { ?><p>No description is available yet.</p><?php } ?>
-                        <p><?= escape(home_specs($home) ?: 'Home details unavailable') ?></p>
-                        <p><?= isset($home['usc_distance_meters']) ? escape(rtrim(rtrim(number_format((float)$home['usc_distance_meters'] / 1609.344, 1), '0'), '.') . ' miles to USC') : 'Distance to USC unavailable' ?></p>
-                        <?php if (!empty($home['amenities'])) { ?><p><strong>Amenities:</strong> <?= escape($home['amenities']) ?></p><?php } ?>
+                        <p><?= escape(property_summary($home)) ?></p>
+                    </section>
+                    <section aria-labelledby="offers-title">
+                        <h2 id="offers-title">Rooms and units</h2>
+                        <?php foreach ($offers as $offer) { ?>
+                            <article class="room-offer">
+                                <div><h3><?= escape($offer['title']) ?></h3>
+                                    <p><?= escape(home_specs($offer)) ?></p>
+                                    <p><?= escape(listing_dates($offer)) ?></p>
+                                    <?php if ($offer['available_until']) { ?><p>Available until <?= escape($offer['available_until']) ?></p><?php } ?>
+                                    <?php if ($offer['amenities']) { ?><p><?= escape($offer['amenities']) ?></p><?php } ?>
+                                    <?php if ($offer['square_feet']) { ?><p><?= (int)$offer['square_feet'] ?> sq ft</p><?php } ?>
+                                    <?php if ($offer['security_deposit'] !== null) { ?><p>Deposit $<?= number_format((float)$offer['security_deposit'], 2) ?></p><?php } ?>
+                                    <?php if ($offer['application_fee'] !== null) { ?><p>Application fee $<?= number_format((float)$offer['application_fee'], 2) ?></p><?php } ?>
+                                    <?php if ($offer['lease_type']) { ?><p><?= escape($offer['lease_type']) ?></p><?php } ?>
+                                    <?php if ($offer['lease_length_months']) { ?><p><?= (int)$offer['lease_length_months'] ?> months</p><?php } ?>
+                                    <?php if (($url = original_url($offer)) && $url !== $external) { ?><a class="source-link" href="<?= escape($url) ?>" target="_blank" rel="noopener noreferrer">Original listing ↗</a><?php } ?>
+                                </div>
+                                <strong><?= escape(rent_label($offer)) ?></strong>
+                            </article>
+                        <?php } ?>
                     </section>
                     <section id="reviews">
                         <h2>Student reviews</h2><?php if ($notice) { ?><p role="status"><?= escape($notice) ?></p><?php } ?>
@@ -173,10 +230,13 @@ if (!$propertyId || !$listingId) {
                     </section>
                 </div>
                 <aside>
-                    <h2>Listing details</h2><?php if (isset($home['monthly_rent'])) { ?><p><strong>$<?= number_format((float)$home['monthly_rent']) ?> / month</strong><?php if (!empty($home['rent_basis'])) { ?> · <?= escape($home['rent_basis']) ?><?php } ?></p><?php } ?>
-                    <?php if (!empty($home['available_from'])) { ?><p>Available from <?= escape($home['available_from']) ?></p><?php } ?><?php if (!empty($home['available_until'])) { ?><p>Available until <?= escape($home['available_until']) ?></p><?php } ?>
-                    <?php $external = photo_source($home['listing_url'] ?? '');
-                    if ($external && filter_var($external, FILTER_VALIDATE_URL)) { ?><p><a class="action-link" href="<?= escape($external) ?>" rel="noopener noreferrer">View original listing</a></p><?php } ?>
+                    <h2>Listing source</h2>
+                    <p><?= escape($home['property_manager'] ?: 'Property manager') ?></p>
+                    <?php if ($home['property_manager'] === 'Moo Housing') { ?>
+                        <p>Property photos by Moo Housing. Photos may show other rooms in the building.</p>
+                    <?php } ?>
+                    <p>Confirm rates and availability with the manager before applying.</p>
+                    <?php if ($external) { ?><a class="source-link" href="<?= escape($external) ?>" target="_blank" rel="noopener noreferrer">View original listing ↗</a><?php } ?>
                 </aside>
             </div>
         <?php } ?>

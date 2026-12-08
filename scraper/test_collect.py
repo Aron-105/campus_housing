@@ -12,6 +12,7 @@ class CollectionTests(unittest.TestCase):
 
     def test_basis(self):
         self.assertEqual(basis('whole unit'),'Per Unit')
+        self.assertEqual(basis('1b1b whole unit'),'Per Unit')
         self.assertEqual(basis('Room 2'),'Per Bedroom')
         self.assertEqual(basis('FL2-3'),'Per Bedroom')
         with self.assertRaises(ValueError):

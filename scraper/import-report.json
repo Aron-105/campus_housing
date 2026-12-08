@@ -19,5 +19,23 @@
   "available_now_at_check": 15,
   "property_photo_urls": 30,
   "retired_demo_listings": 28,
-  "repeat_import_new_rows": 0
+  "repeat_import_new_rows": 0,
+  "expansion": {
+    "properties_added": 6,
+    "offers_added": 31,
+    "additional_gallery_links_after_expansion": 72,
+    "total_properties": 16,
+    "total_offers": 131,
+    "total_photo_links": 120,
+    "total_whole_units": 13,
+    "total_private_bedrooms": 118
+  },
+  "second_expansion": {
+    "properties_added": 9,
+    "offers_added": 54,
+    "new_photos": 52,
+    "total_properties": 25,
+    "total_offers": 185,
+    "total_photo_links": 172
+  }
 }

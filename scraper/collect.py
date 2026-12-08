@@ -57,10 +57,10 @@ def photos(p, folder):
     for url in dict.fromkeys([p['coverImage'], *p['images']]):
         if not isinstance(url,str) or not url.startswith('https://images.ctfassets.net/') or re.search('floor.?plan|placeholder|logo|rendering', url, re.I):
             continue
-        url = requests.utils.requote_uri(url.split('?')[0])+'?w=1000&fm=jpg&q=82'
+        url = requests.utils.requote_uri(url)
         try:
             im = Image.open(io.BytesIO(fetch(url)))
-            if min(im.size)<360 or max(im.size)>5000 or len(url)>500:
+            if min(im.size)<360 or len(url)>500:
                 continue
             im.load()
             digest = hashlib.sha256(im.tobytes()).digest()
@@ -70,15 +70,13 @@ def photos(p, folder):
             if folder:
                 ImageOps.fit(im.convert('RGB'),(155,100)).save(folder/f"{p['id']}-{len(found)}.jpg")
             found.append(url)
-            if len(found)==3:
-                break
         except (OSError, ValueError, requests.RequestException):
             continue
     return found
 
 
 def basis(room):
-    if room.lower() == 'whole unit':
+    if re.fullmatch(r'(?:\d+b\d+b )?whole unit',room,re.I):
         return 'Per Unit'
     if re.fullmatch(r'(?:Room |Rm ?|FL)\d[\d R-]*',room,re.I):
         return 'Per Bedroom'
@@ -86,16 +84,26 @@ def basis(room):
 
 
 def extract(p, units, body, now, url, rejected):
-    address = re.fullmatch(r'(.+?),\s*Los Angeles,\s*CA\s*(\d{5})', p['fullAddress'].strip(), re.I)
+    # ZIPs independently checked against public address records for short-form addresses.
+    zips = {'1377 W 36th Pl':'90007', '1204 W 37th Dr':'90007',
+            '1270 Rolland Curtis Pl':'90037', '1348 W 35th Pl':'90007'}
+    street = p['fullAddress'].strip()
+    full = f'{street}, Los Angeles, CA {zips[street]}' if street in zips else street
+    address = re.fullmatch(r'(.+?(?:St|Pl|Ave|Dr|Blvd|Avenue|Street|Way|Rd)\.?),?\s*Los Angeles,?\s*CA\s*(\d{5})', full, re.I)
     lat, lng = p['coordinates']['lat'], p['coordinates']['lng']
     meters = distance(lat,lng)
     if not address or 'USC' not in p['areas'] or meters>3218.688 or not url.endswith('/'+p['id']):
         raise ValueError('address or radius')
-    if not p.get('description') or 'Available Rooms' not in body or not re.search(r'private (?:bed)?rooms?\b|private (?:bed)?room[s]?\s*\&|individual bedrooms?',body,re.I):
-        raise ValueError('no explicit private rooms or description')
+    if not p.get('description') or 'Available Rooms' not in body:
+        raise ValueError('missing description or availability')
+    private = re.search(r'private (?:bed)?rooms?\b|private (?:bed)?room[s]?\s*\&|individual bedrooms?',body,re.I)
     amenities = sorted({AMENITIES[x] for x in p['amenities'] if x in AMENITIES})
     rows=[]
     for u in units:
+        # A surcharge for a second occupant establishes single-occupant base rent.
+        numbered = [r for r in u.get('rooms') or [] if 'whole unit' not in str(r.get('id')).lower()]
+        single = ('for the second tenant in the same room' in body and
+                  len(numbered) == u.get('bedrooms') and 'shared bedroom' not in body.lower())
         for r in u.get('rooms') or []:
             try:
                 when = date.fromisoformat(r['availableDate'])
@@ -106,6 +114,9 @@ def extract(p, units, body, now, url, rejected):
                     raise ValueError()
                 room = str(r['id']).strip()
                 room = ('Room ' if room.isdigit() else '')+room
+                if basis(room)=='Per Bedroom' and not (private or single):
+                    rejected['unconfirmed private bedroom']+=1
+                    continue
                 if when<TODAY and (u['name'].strip(),f'{room}${price}Available Now') not in now:
                     raise ValueError()
                 label = ' '.join(u['name'].split())+' · '+room
@@ -117,7 +128,9 @@ def extract(p, units, body, now, url, rejected):
             except (TypeError,KeyError,ValueError):
                 rejected['invalid or outside 12-month window']+=1
     return dict(slug=p['id'], name=p['name'].strip(), street=address[1], zip=address[2], url=url,
-                lat=lat,lng=lng,meters=round(meters),amenities=amenities,rows=rows)
+                lat=lat,lng=lng,meters=round(meters),amenities=amenities,rows=rows,
+                fees=('Application Fee: $45' in body and 'Equals to 1 month rent' in body
+                      and 'Lease Term 12 months' in body))
 
 
 def main():

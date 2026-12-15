@@ -7,26 +7,38 @@ function admin_housing_value(string $value, array $field): ?string {
     }
     $min = $field[4] ?? 0;
     $scale = $field[5] ?? 0;
-    $valid = match ($type) {
-        'select' => array_key_exists($value, $limit),
-        'zip' => preg_match('/\A[0-9]{5}(?:-[0-9]{4})?\z/', $value),
-        'state' => preg_match('/\A[A-Za-z]{2}\z/', $value),
-        'decimal' => preg_match('/\A-?[0-9]+(?:\.[0-9]{1,' . $scale . '})?\z/', $value)
-            && $value >= $min && $value <= $limit,
-        'integer' => preg_match('/\A-?[0-9]+\z/', $value) && $value >= $min && $value <= $limit,
-        'textarea' => strlen($value) <= $limit && preg_match('//u', $value),
-        default => ($length = preg_match_all('/./us', $value)) !== false && $length <= $limit,
-    };
+    switch ($type) {
+        case 'select':
+            $valid = array_key_exists($value, $limit);
+            $hint = 'Choose an option from the list.';
+            break;
+        case 'zip':
+            $valid = preg_match('/\A[0-9]{5}(?:-[0-9]{4})?\z/', $value);
+            $hint = 'Use a five-digit ZIP code or ZIP+4.';
+            break;
+        case 'state':
+            $valid = preg_match('/\A[A-Za-z]{2}\z/', $value);
+            $hint = 'Use a two-letter state abbreviation.';
+            break;
+        case 'decimal':
+            $valid = preg_match('/\A-?[0-9]+(?:\.[0-9]{1,' . $scale . '})?\z/', $value)
+                && $value >= $min && $value <= $limit;
+            $hint = "Enter a number from $min to $limit with up to $scale decimal places.";
+            break;
+        case 'integer':
+            $valid = preg_match('/\A-?[0-9]+\z/', $value) && $value >= $min && $value <= $limit;
+            $hint = "Enter a whole number from $min to $limit.";
+            break;
+        case 'textarea':
+            $valid = strlen($value) <= $limit && preg_match('//u', $value);
+            $hint = "Enter valid text up to $limit bytes.";
+            break;
+        default:
+            $length = preg_match_all('/./us', $value);
+            $valid = $length !== false && $length <= $limit;
+            $hint = "Enter valid text up to $limit characters.";
+    }
     if (!$valid) {
-        $hint = match ($type) {
-            'zip' => 'Use a five-digit ZIP code or ZIP+4.',
-            'state' => 'Use a two-letter state abbreviation.',
-            'select' => 'Choose an option from the list.',
-            'decimal' => "Enter a number from $min to $limit with up to $scale decimal places.",
-            'integer' => "Enter a whole number from $min to $limit.",
-            'textarea' => "Enter valid text up to $limit bytes.",
-            default => "Enter valid text up to $limit characters.",
-        };
         throw new InvalidArgumentException($label . '. ' . $hint);
     }
     return $type === 'state' ? strtoupper($value) : $value;

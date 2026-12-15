@@ -48,7 +48,10 @@ function admin_text(array $input, string $key): string {
 
 function admin_query(mysqli $db, string $sql, array $values = []): mysqli_stmt {
     $stmt = $db->prepare($sql);
-    $stmt->execute($values);
+    if ($values) {
+        $stmt->bind_param(str_repeat('s', count($values)), ...$values);
+    }
+    $stmt->execute();
     return $stmt;
 }
 

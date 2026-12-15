@@ -27,7 +27,7 @@ unset($_SESSION['favorite_notice']);
     <header class="site-header">
         <nav class="wrap header-inner" aria-label="Main navigation">
             <a class="brand" href="index.php" aria-label="HomeSC home"><img src="assets/logo-header.png" alt="HomeSC" width="110" height="34"></a>
-            <div class="nav-links"><a href="index.php">Home</a><a href="search.php" <?= !$isResults ? 'aria-current="page"' : '' ?>>Search</a><a href="results.php" <?= $isResults ? 'aria-current="page"' : '' ?>>Browse listings</a><a href="login.php"><?= $userId ? 'Account' : 'Log in' ?></a></div>
+            <div class="nav-links"><a href="index.php">Home</a><a href="results.php" aria-current="page">Browse listings</a><a href="login.php"><?= $userId ? 'Account' : 'Log in' ?></a></div>
         </nav>
     </header>
     <main id="main">
@@ -35,7 +35,6 @@ unset($_SESSION['favorite_notice']);
             <div class="wrap">
                 <p class="eyebrow">Homes near USC</p>
                 <h1><?= $isResults ? 'Find your fit.' : 'Start with what matters.' ?></h1>
-                <p class="intro-copy"><?= $isResults ? 'Adjust your search to see homes that fit your plans.' : 'Choose a neighborhood, move-in month, or budget. Add more details if you have them.' ?></p>
                 <form class="search-panel" action="results.php" method="get" aria-label="Search homes">
                     <div class="primary-filters">
                         <div class="field"><label for="location">Neighborhood</label><select id="location" name="location">
@@ -57,7 +56,7 @@ unset($_SESSION['favorite_notice']);
                         <button class="search-button" type="submit">Search homes <span aria-hidden="true">→</span></button>
                     </div>
                     <details class="more-filters" <?= $extraOpen ? 'open' : '' ?>>
-                        <summary>More filters <span aria-hidden="true">⌄</span></summary>
+                        <summary>More filters <svg aria-hidden="true" width="12" height="8" viewBox="0 0 12 8"><path d="M1 2 6 6 11 2" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></summary>
                         <div class="extra-fields">
                             <div class="field"><label for="max-walk">Estimated walk to campus</label><select id="max-walk" name="max_walk">
                                     <option value="">Any distance</option>
@@ -104,13 +103,14 @@ unset($_SESSION['favorite_notice']);
                                      data-basis="<?= escape($home['rent_basis']) ?>"
                                      data-price="<?= escape('$' . number_format((float)$home['monthly_rent'])) ?>">
                                 <a class="photo-link" href="<?= escape($url) ?>" aria-label="View <?= escape($name) ?>"><img src="<?= escape($photo ?: 'assets/no-photo.svg') ?>" alt="<?= $photo ? escape($name . ' property photo') : '' ?>" loading="lazy" width="900" height="506"></a>
-                                <form action="favorite.php" method="post" class="save-form">
-                                    <input type="hidden" name="csrf_token" value="<?= escape($csrfToken) ?>"><input type="hidden" name="property_id" value="<?= (int)$home['property_id'] ?>"><input type="hidden" name="action" value="<?= isset($savedIds[(int)$home['property_id']]) ? 'unsave' : 'save' ?>"><input type="hidden" name="return_to" value="<?= escape($returnTo) ?>">
-                                    <button type="submit" class="save-button" aria-pressed="<?= isset($savedIds[(int)$home['property_id']]) ? 'true' : 'false' ?>" aria-label="<?= isset($savedIds[(int)$home['property_id']]) ? 'Remove ' : 'Save ' ?><?= escape($name) ?><?= isset($savedIds[(int)$home['property_id']]) ? ' from saved homes' : '' ?>"><?= isset($savedIds[(int)$home['property_id']]) ? '♥ Saved' : '♡ Save home' ?></button>
-                                </form>
                                 <div class="card-content"><div class="card-title-row">
-                                        <h3><a href="<?= escape($url) ?>"><?= escape($name) ?></a></h3><?php if (isset($home['monthly_rent'])) { ?><p class="price">From <?= escape(rent_label($home)) ?></p><?php } ?>
+                                        <h3><a href="<?= escape($url) ?>"><?= escape($name) ?></a></h3>
+                                    <form action="favorite.php" method="post" class="save-form">
+                                        <input type="hidden" name="csrf_token" value="<?= escape($csrfToken) ?>"><input type="hidden" name="property_id" value="<?= (int)$home['property_id'] ?>"><input type="hidden" name="action" value="<?= isset($savedIds[(int)$home['property_id']]) ? 'unsave' : 'save' ?>"><input type="hidden" name="return_to" value="<?= escape($returnTo) ?>">
+                                        <button type="submit" class="save-button" aria-pressed="<?= isset($savedIds[(int)$home['property_id']]) ? 'true' : 'false' ?>" aria-label="<?= isset($savedIds[(int)$home['property_id']]) ? 'Remove ' : 'Save ' ?><?= escape($name) ?><?= isset($savedIds[(int)$home['property_id']]) ? ' from saved homes' : '' ?>"><svg aria-hidden="true" width="23" height="23" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M12 21 3.6 12.6C-1.6 7.4 5.9-.6 11.3 4.8L12 5.5l.7-.7c5.4-5.4 12.9 2.6 7.7 7.8Z"/></svg></button>
+                                    </form>
                                     </div>
+                                    <?php if (isset($home['monthly_rent'])) { ?><p class="price">From <?= escape(rent_label($home)) ?></p><?php } ?>
                                     <p class="neighborhood"><?= escape($home['neighborhood'] ?? 'Location unavailable') ?></p>
                                     <?php if (!empty($home['review_count']) && isset($home['average_rating'])) { ?><p class="rating"><?= escape(number_format((float)$home['average_rating'], 1)) ?> / 5 · <?= (int)$home['review_count'] ?> reviews</p><?php } ?>
                                     <p class="specs"><?= escape(property_summary($home)) ?></p>
@@ -193,6 +193,7 @@ unset($_SESSION['favorite_notice']);
             mapUnavailable();
         }
     </script>
+    <script src="favorites.js?v=<?= filemtime(__DIR__ . '/favorites.js') ?>"></script>
 </body>
 
 </html>

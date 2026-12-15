@@ -2,7 +2,6 @@
 .account-dashboard { max-width:1200px; padding-top:58px; }
 .account-heading { display:flex; justify-content:space-between; align-items:center; gap:28px; padding-bottom:32px; border-bottom:1px solid var(--line); }
 .account-heading h1 { font-size:40px; letter-spacing:-1px; }
-.account-heading p { margin:10px 0 0; color:#59615e; }
 .admin-dashboard-link { display:inline-flex; justify-content:center; align-items:center; gap:38px; min-height:54px; padding:14px 20px; background:var(--red); color:#fff; font-weight:700; white-space:nowrap; }
 .admin-dashboard-link:hover { background:#640000; }
 .admin-dashboard-link span { font-size:21px; line-height:1; }
@@ -24,12 +23,10 @@
 .account-dashboard .account-section + .account-section { border-top:1px solid var(--line); padding-top:38px; }
 .account-section-heading { display:flex; justify-content:space-between; align-items:start; gap:20px; }
 .account-dashboard .account-section h2 { font-size:24px; letter-spacing:-.5px; }
-.account-section-heading p { margin:8px 0 0; color:#59615e; }
-.account-section-heading > a, .account-empty a, .account-reviews a { color:#760000; font-size:14px; font-weight:700; }
+.account-section-heading > a, .account-reviews a { color:#760000; font-size:14px; font-weight:700; }
 .account-section-heading > a { padding-top:5px; white-space:nowrap; }
 .account-empty { margin-top:22px; padding:24px; background:#f7f5f0; }
 .account-empty strong { font-size:15px; }
-.account-empty p { margin:5px 0 12px; color:#59615e; font-size:14px; }
 .account-list { list-style:none; margin:20px 0 0; padding:0; border-top:1px solid var(--line); }
 .account-list li { display:flex; justify-content:space-between; align-items:center; gap:20px; padding:16px 0; border-bottom:1px solid var(--line); }
 .account-list li strong, .account-list li div span { display:block; overflow-wrap:anywhere; }

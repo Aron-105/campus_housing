@@ -243,6 +243,7 @@ if (!$propertyId || (isset($_GET['listing_id']) && !$listingId)) {
             </div>
         <?php } ?>
     </main>
+    <script src="favorites.js?v=<?= filemtime(__DIR__ . '/favorites.js') ?>"></script>
 </body>
 
 </html>

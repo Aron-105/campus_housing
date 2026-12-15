@@ -25,8 +25,17 @@ function account_is_admin(mysqli $db, $id) {
     return $allowed;
 }
 
-function account_password_valid($password) {
-    return is_string($password) && strlen($password) >= 12 && strlen($password) <= 72;
+function account_password_valid($password, $login = false) {
+    // Count Unicode code points, allowing older short passwords at sign-in.
+    return is_string($password) && preg_match($login ? '/\A.{1,72}\z/us' : '/\A.{12,72}\z/us', $password) === 1;
+}
+
+function account_password_verify($password, $hash) {
+    // Legacy bcrypt hashes only cover the first 72 bytes.
+    if (password_get_info($hash)['algoName'] === 'bcrypt' && strlen($password) > 72) {
+        return false;
+    }
+    return password_verify($password, $hash);
 }
 
 // Each IP has a fixed window; the atomic increment also covers concurrent attempts.
@@ -42,7 +51,7 @@ function account_allow_login(mysqli $db) {
 }
 
 function account_return_to($value) {
-    if (!is_string($value) || strlen($value) > 500 || !preg_match('~\A(?:details\.php\?property_id=[0-9]+&listing_id=[0-9]+(?:\#reviews)?|results\.php(?:\?[a-zA-Z0-9_%&+=.-]*)?|search\.php(?:\?[a-zA-Z0-9_%&+=.-]*)?|admin/)\z~', $value)) {
+    if (!is_string($value) || strlen($value) > 500 || !preg_match('~\A(?:index\.php\#featured|details\.php\?property_id=[0-9]+&listing_id=[0-9]+(?:\#reviews)?|results\.php(?:\?[a-zA-Z0-9_%&+=.-]*)?|search\.php(?:\?[a-zA-Z0-9_%&+=.-]*)?|admin/)\z~', $value)) {
         return 'login.php';
     }
     return $value;

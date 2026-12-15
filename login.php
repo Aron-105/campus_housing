@@ -41,13 +41,13 @@ try {
         } elseif ($userId && $action === 'password') {
             $current = is_string($_POST['current_password'] ?? null) ? $_POST['current_password'] : '';
             $password = $_POST['password'] ?? null;
-            if (!account_password_valid($password)) { throw new InvalidArgumentException('Use a password between 12 and 72 bytes.'); }
+            if (!account_password_valid($password)) { throw new InvalidArgumentException('Use a password between 12 and 72 characters.'); }
             if ($password !== ($_POST['password_confirm'] ?? null)) { throw new InvalidArgumentException('Passwords do not match.'); }
             if (!account_allow_login($db)) { throw new InvalidArgumentException('Too many attempts. Please try again later.'); }
             $stmt = $db->prepare('SELECT password_hash FROM users WHERE user_id = ?');
             $stmt->bind_param('i', $userId); $stmt->execute(); $stmt->bind_result($hash); $found = $stmt->fetch(); $stmt->close();
-            if (!$found || !$hash || !password_verify($current, $hash)) { throw new InvalidArgumentException('Current password is incorrect.'); }
-            $hash = password_hash($password, PASSWORD_DEFAULT);
+            if (!$found || !$hash || !account_password_verify($current, $hash)) { throw new InvalidArgumentException('Current password is incorrect.'); }
+            $hash = password_hash($password, PASSWORD_ARGON2ID);
             $stmt = $db->prepare('UPDATE users SET password_hash = ? WHERE user_id = ?');
             $stmt->bind_param('si', $hash, $userId); $stmt->execute(); $stmt->close();
             session_regenerate_id(true);
@@ -57,14 +57,14 @@ try {
             $mode = $action;
             $email = strtolower(trim(is_string($_POST['email'] ?? null) ? $_POST['email'] : ''));
             $password = is_string($_POST['password'] ?? null) ? $_POST['password'] : '';
-            if (!filter_var($email, FILTER_VALIDATE_EMAIL) || strlen($email) > 255 || !$password || strlen($password) > 72) {
+            if (!filter_var($email, FILTER_VALIDATE_EMAIL) || strlen($email) > 255 || ($mode === 'login' && !account_password_valid($password, true))) {
                 throw new InvalidArgumentException('Enter a valid email and password.');
             }
             if (!account_allow_login($db)) { throw new InvalidArgumentException('Too many attempts. Please try again later.'); }
             if ($mode === 'register') {
-                if (!account_password_valid($password)) { throw new InvalidArgumentException('Use a password between 12 and 72 bytes.'); }
+                if (!account_password_valid($password)) { throw new InvalidArgumentException('Use a password between 12 and 72 characters.'); }
                 if ($password !== ($_POST['password_confirm'] ?? null)) { throw new InvalidArgumentException('Passwords do not match.'); }
-                $hash = password_hash($password, PASSWORD_DEFAULT);
+                $hash = password_hash($password, PASSWORD_ARGON2ID);
                 $username = 'user_' . bin2hex(random_bytes(16));
                 $stmt = $db->prepare('INSERT INTO users (username, email, password_hash, is_usc_verified, last_login_at) VALUES (?, ?, ?, 0, NOW())');
                 $stmt->bind_param('sss', $username, $email, $hash);
@@ -77,10 +77,10 @@ try {
                 $stmt = $db->prepare('SELECT user_id, password_hash FROM users WHERE email = ? LIMIT 1');
                 $stmt->bind_param('s', $email); $stmt->execute(); $stmt->bind_result($id, $hash); $found = $stmt->fetch(); $stmt->close();
                 // Verify a dummy hash for missing and passwordless accounts as well.
-                $valid = password_verify($password, $hash ?: '$2y$10$92IXUNpkjO0rOQ5byMi.Ye4oKoEa3Ro9llC/.og/at2uheWG/igi.');
+                $valid = account_password_verify($password, $hash ?: '$2y$10$92IXUNpkjO0rOQ5byMi.Ye4oKoEa3Ro9llC/.og/at2uheWG/igi.');
                 if (!$found || !$hash || !$valid) { throw new InvalidArgumentException('Incorrect email or password.'); }
-                if (password_needs_rehash($hash, PASSWORD_DEFAULT)) {
-                    $newHash = password_hash($password, PASSWORD_DEFAULT);
+                if (password_needs_rehash($hash, PASSWORD_ARGON2ID)) {
+                    $newHash = password_hash($password, PASSWORD_ARGON2ID);
                     $stmt = $db->prepare('UPDATE users SET password_hash = ?, last_login_at = NOW() WHERE user_id = ?');
                     $stmt->bind_param('si', $newHash, $id);
                 } else {
@@ -137,7 +137,7 @@ if (isset($db)) { $db->close(); }
     <main class="wrap account-page <?= $userId ? 'account-dashboard' : 'account-auth' ?>">
         <?php if ($userId) { ?>
             <div class="account-heading">
-                <div><h1>Your account</h1><p>Manage your profile and keep track of the homes you love.</p></div>
+                <div><h1>Your account</h1></div>
                 <?php if ($isAdmin) { ?><a class="admin-dashboard-link" href="admin/">Admin dashboard <span aria-hidden="true">→</span></a><?php } ?>
             </div>
             <?php if ($error) { ?><p class="account-feedback account-error" role="alert"><?= escape($error) ?></p><?php } ?>
@@ -151,24 +151,24 @@ if (isset($db)) { $db->close(); }
                 <?php if ($account) { ?>
                 <div class="account-content">
                     <section class="account-section" id="saved-homes">
-                        <div class="account-section-heading"><div><h2>Saved homes</h2><p>All the places you want to come back to.</p></div><a href="results.php">Browse homes <span aria-hidden="true">→</span></a></div>
-                        <?php if (!$savedHomes) { ?><div class="account-empty"><strong>Your saved homes will live here.</strong><p>When a place catches your eye, save it to find it again later.</p><a href="results.php">Explore homes <span aria-hidden="true">→</span></a></div><?php } else { ?>
+                        <div class="account-section-heading"><div><h2>Saved homes</h2></div><a href="results.php">Browse homes <span aria-hidden="true">→</span></a></div>
+                        <?php if (!$savedHomes) { ?><div class="account-empty"><strong>Your saved homes will live here.</strong></div><?php } else { ?>
                             <ul class="account-list"><?php foreach ($savedHomes as $home) { ?><li><div><strong><?php if ($home['listing_id']) { ?><a href="details.php?property_id=<?= (int)$home['property_id'] ?>&amp;listing_id=<?= (int)$home['listing_id'] ?>"><?= escape($home['name']) ?></a><?php } else { ?><?= escape($home['name']) ?><?php } ?></strong><span><?= $home['listing_id'] ? 'Saved home' : 'Listing unavailable' ?></span></div><form method="post"><input type="hidden" name="csrf_token" value="<?= escape($csrfToken) ?>"><input type="hidden" name="action" value="unsave"><input type="hidden" name="property_id" value="<?= (int)$home['property_id'] ?>"><button type="submit" aria-label="Remove <?= escape($home['name']) ?> from saved homes">Remove</button></form></li><?php } ?></ul>
                         <?php } ?>
                     </section>
                     <section class="account-section" id="your-reviews">
-                        <div class="account-section-heading"><div><h2>Your reviews</h2><p>The experiences you’ve shared with other students.</p></div></div>
-                        <?php if (!$reviews) { ?><div class="account-empty"><strong>No reviews yet.</strong><p>Share your experience on a home’s listing page.</p><a href="results.php">Find a home to review <span aria-hidden="true">→</span></a></div><?php } else { ?>
+                        <div class="account-section-heading"><div><h2>Your reviews</h2></div><a href="results.php">Find a home to review <span aria-hidden="true">→</span></a></div>
+                        <?php if (!$reviews) { ?><div class="account-empty"><strong>No reviews yet.</strong></div><?php } else { ?>
                             <div class="account-reviews"><?php foreach ($reviews as $review) { ?><article><div class="review-heading"><h3><?= escape($review['name']) ?></h3><span><?= isset($review['overall_rating']) ? escape($review['overall_rating']) . ' / 5' : 'Unrated' ?></span></div><p><?= nl2br(escape($review['body'] ?? '')) ?></p><?php if ($review['listing_id']) { ?><a href="details.php?property_id=<?= (int)$review['property_id'] ?>&amp;listing_id=<?= (int)$review['listing_id'] ?>#reviews">Edit review <span aria-hidden="true">→</span></a><?php } else { ?><span>Listing unavailable</span><?php } ?></article><?php } ?></div>
                         <?php } ?>
                     </section>
                     <section class="account-section" id="profile">
-                        <div class="account-section-heading"><div><h2>Personal information</h2><p>Manage the name shown alongside your public reviews.</p></div></div>
+                        <div class="account-section-heading"><div><h2>Personal information</h2></div></div>
                         <form class="account-form" method="post"><input type="hidden" name="csrf_token" value="<?= escape($csrfToken) ?>"><input type="hidden" name="action" value="profile"><label for="display_name">Display name</label><input id="display_name" name="display_name" maxlength="80" value="<?= escape($account['display_name'] ?? '') ?>" required><button class="account-primary" type="submit">Save name</button></form>
                     </section>
                     <section class="account-section" id="security">
-                        <div class="account-section-heading"><div><h2>Login &amp; security</h2><p>Update the password you use to sign in.</p></div></div>
-                        <form class="account-form" method="post"><input type="hidden" name="csrf_token" value="<?= escape($csrfToken) ?>"><input type="hidden" name="action" value="password"><label for="current_password">Current password</label><input id="current_password" name="current_password" type="password" autocomplete="current-password" required><label for="new_password">New password</label><input id="new_password" name="password" type="password" autocomplete="new-password" aria-describedby="password-help" required><span id="password-help" class="account-help">Minimum of 12 characters.</span><label for="password_confirm">Confirm new password</label><input id="password_confirm" name="password_confirm" type="password" autocomplete="new-password" required><button class="account-primary" type="submit">Change password</button></form>
+                        <div class="account-section-heading"><div><h2>Login &amp; security</h2></div></div>
+                        <form class="account-form" method="post"><input type="hidden" name="csrf_token" value="<?= escape($csrfToken) ?>"><input type="hidden" name="action" value="password"><label for="current_password">Current password</label><input id="current_password" name="current_password" type="password" autocomplete="current-password" required><label for="new_password">New password</label><input id="new_password" name="password" type="password" autocomplete="new-password" aria-describedby="password-help" required><span id="password-help" class="account-help">Use 12–72 characters.</span><label for="password_confirm">Confirm new password</label><input id="password_confirm" name="password_confirm" type="password" autocomplete="new-password" required><button class="account-primary" type="submit">Change password</button></form>
                     </section>
                 </div>
                 <?php } ?>
@@ -179,7 +179,7 @@ if (isset($db)) { $db->close(); }
             <?php if ($notice) { ?><p role="status"><?= escape($notice) ?></p><?php } ?>
             <form class="account-form" method="post"><input type="hidden" name="csrf_token" value="<?= escape($csrfToken) ?>"><input type="hidden" name="action" value="<?= escape($mode) ?>"><input type="hidden" name="return_to" value="<?= escape($returnTo) ?>">
                 <label for="email">Email</label><input id="email" name="email" type="email" maxlength="255" value="<?= escape($email ?? '') ?>" autocomplete="email" required>
-                <label for="password">Password<?= $mode === 'register' ? ' (12–72 bytes)' : '' ?></label><input id="password" name="password" type="password" autocomplete="<?= $mode === 'register' ? 'new-password' : 'current-password' ?>" required>
+                <label for="password">Password<?= $mode === 'register' ? ' (12–72 characters)' : '' ?></label><input id="password" name="password" type="password" autocomplete="<?= $mode === 'register' ? 'new-password' : 'current-password' ?>" required>
                 <?php if ($mode === 'register') { ?><label for="password_confirm">Confirm password</label><input id="password_confirm" name="password_confirm" type="password" autocomplete="new-password" required><?php } ?>
                 <button class="search-button" type="submit"><?= $mode === 'register' ? 'Create account' : 'Log in' ?></button>
             </form>

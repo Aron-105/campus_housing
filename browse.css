@@ -18,7 +18,7 @@ img { display:block; max-width:100%; }
 .eyebrow { margin:0 0 12px; color:var(--red); font-size:12px; font-weight:900; letter-spacing:1.5px; text-transform:uppercase; }
 h1, h2, h3 { font-family:'Libre Baskerville',Georgia,serif; }
 h1 { margin:0; font-size:clamp(36px,4.5vw,58px); line-height:1.15; font-weight:400; letter-spacing:-2px; }
-.intro-copy { max-width:690px; margin:16px 0 30px; color:#515b58; }
+.search-intro h1 { margin-bottom:30px; }
 .search-panel { background:#fff; box-shadow:0 8px 22px #3a2d201a; }
 .primary-filters { display:grid; grid-template-columns:1.2fr 1fr 1fr 190px; align-items:stretch; }
 .field { min-width:0; padding:16px 20px; }
@@ -34,8 +34,8 @@ h1 { margin:0; font-size:clamp(36px,4.5vw,58px); line-height:1.15; font-weight:4
 .more-filters { border-top:1px solid var(--line); }
 .more-filters summary { width:max-content; padding:13px 20px; color:var(--red); font-size:13px; font-weight:700; cursor:pointer; list-style:none; }
 .more-filters summary::-webkit-details-marker { display:none; }
-.more-filters summary span { display:inline-block; margin-left:4px; }
-.more-filters[open] summary span { transform:rotate(180deg); }
+.more-filters summary svg { margin-left:4px; vertical-align:middle; color:var(--ink); }
+.more-filters[open] summary svg { transform:rotate(180deg); }
 .extra-fields { display:grid; grid-template-columns:repeat(2,1fr); border-top:1px solid var(--line); }
 .extra-fields .field + .field { border-left:1px solid var(--line); }
 .filter-note { margin:0; padding:0 20px 16px; color:var(--muted); font-size:12px; }
@@ -146,7 +146,11 @@ h3 a:hover { color:var(--red); }
 .detail-save { margin-top:20px; }
 
 .home-card .price { white-space:normal; font-size:16px; margin:5px 0; }
-.home-card .card-heading, .home-card .card-title-row { display:block; }
+.card-title-row h3 { overflow-wrap:anywhere; }
+.card-title-row .save-form { flex:none; margin:-8px 0; }
+.card-title-row .save-button { display:grid; place-items:center end; width:40px; height:40px; padding:0; border:0; background:transparent; color:var(--red); fill:none; cursor:pointer; }
+.card-title-row .save-button[aria-pressed="true"] { fill:currentColor; }
+.card-title-row .save-button:hover svg { transform:scale(1.1); }
 .source-link { display:inline-block; margin-top:9px; text-decoration:underline; font-size:14px; }
 .room-offer { display:flex; justify-content:space-between; flex-wrap:wrap; gap:12px; border-top:1px solid var(--line); padding:20px 0; }
 .room-offer h3 { margin:0 0 8px; font-size:18px; }

@@ -4,7 +4,9 @@ require __DIR__ . '/browse_data.php';
 if ($_SERVER['REQUEST_METHOD'] !== 'POST') { http_response_code(405); header('Allow: POST'); exit; }
 $returnTo = account_return_to($_POST['return_to'] ?? '');
 if ($returnTo === 'login.php' || $returnTo === 'admin/') { $returnTo = 'results.php'; }
+$async = ($_SERVER['HTTP_X_REQUESTED_WITH'] ?? '') === 'XMLHttpRequest';
 if (!$userId) {
+    if ($async) { http_response_code(401); exit; }
     header('Location: login.php?return_to=' . rawurlencode($returnTo), true, 303);
     exit;
 }
@@ -23,9 +25,10 @@ try {
         $stmt = $db->prepare('DELETE FROM saved_properties WHERE user_id = ? AND property_id = ?');
     }
     $stmt->bind_param('ii', $userId, $propertyId); $stmt->execute(); $stmt->close(); $db->close();
-    $_SESSION['favorite_notice'] = $action === 'save' ? 'Home saved to your account.' : 'Home removed from your saved homes.';
+    if ($async) { http_response_code(204); exit; }
 } catch (Throwable $e) {
     error_log('HomeSC favorite: ' . $e->getMessage());
+    if ($async) { http_response_code(500); exit; }
     $_SESSION['favorite_notice'] = 'Could not update saved homes. Please try again.';
 }
 header('Location: ' . $returnTo, true, 303);

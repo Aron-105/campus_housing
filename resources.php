@@ -42,7 +42,6 @@ page_hero(
         <div class="section-intro" id="neighborhoods">
             <p class="eyebrow">Neighborhood guide</p>
             <h2>Get to know the areas around campus.</h2>
-            <p>Where you live shapes your commute, your budget and your whole year. Here’s a quick look at where USC students live.</p>
         </div>
         <div class="card-grid">
             <?php foreach ($areas as [$name, $about, $commute]) { ?>

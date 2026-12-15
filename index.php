@@ -6,34 +6,8 @@ $homes = [];
 $savedIds = [];
 $errorMessage = '';
 
-// Visitors need an account before saving a home.
-if ($_SERVER['REQUEST_METHOD'] === 'POST' && !$userId) {
-    header('Location: login.php?reason=sign-in', true, 303);
-    exit;
-}
-
 // $step identifies which operation failed if a database error occurs.
 try {
-    if ($_SERVER['REQUEST_METHOD'] === 'POST') {
-        $step = 'Validate favorite form';
-        $propertyId = filter_var(
-            $_POST['property_id'] ?? null,
-            FILTER_VALIDATE_INT,
-            ['options' => ['min_range' => 1, 'max_range' => 2147483647]]
-        );
-        $action = request_text($_POST, 'action');
-        $token = request_text($_POST, 'csrf_token');
-        if (!$propertyId) {
-            throw new RuntimeException('property_id must be a positive integer.');
-        }
-        if (!in_array($action, ['save', 'unsave'], true)) {
-            throw new RuntimeException('action must be save or unsave.');
-        }
-        if (!hash_equals($csrfToken, $token)) {
-            throw new RuntimeException('The form token does not match this session. Reload the page.');
-        }
-    }
-
     $step = 'Check config.php';
     $missing = [];
     foreach (['host', 'user', 'password', 'database'] as $setting) {
@@ -60,35 +34,6 @@ try {
         (int) $config['port']
     );
     $mysql->set_charset('utf8mb4');
-
-    // Save or remove a favorite using the signed-in user's session ID.
-    if ($_SERVER['REQUEST_METHOD'] === 'POST') {
-        $step = 'Check property in listings';
-        $statement = $mysql->prepare("SELECT l.property_id FROM listings l JOIN properties p ON p.property_id=l.property_id
-            WHERE l.property_id = ? AND p.status='published' AND l.status = 'active'
-            AND (available_until IS NULL OR available_until >= CURDATE()) LIMIT 1");
-        $statement->bind_param('i', $propertyId);
-        $statement->execute();
-        $statement->store_result();
-        $exists = $statement->num_rows > 0;
-        $statement->close();
-        if (!$exists) {
-            throw new RuntimeException('No active listing for property_id ' . $propertyId);
-        }
-
-        $step = 'Update saved_properties';
-        $sql = $action === 'save'
-            ? 'INSERT INTO saved_properties (user_id, property_id, saved_at) VALUES (?, ?, NOW())
-               ON DUPLICATE KEY UPDATE saved_at = saved_at'
-            : 'DELETE FROM saved_properties WHERE user_id = ? AND property_id = ?';
-        $statement = $mysql->prepare($sql);
-        $statement->bind_param('ii', $userId, $propertyId);
-        $statement->execute();
-        $statement->close();
-        $_SESSION['favorite_notice'] = $action === 'save' ? 'Home saved to your favorites.' : 'Home removed from your favorites.';
-        header('Location: index.php#featured', true, 303);
-        exit;
-    }
 
     // Load real listings. The view provides names, prices, rooms and review scores.
     $step = 'Load listings from vw_housing_overview, listings and photos';
@@ -136,7 +81,6 @@ function icon($name)
         'search' => '<circle cx="10.8" cy="10.8" r="6.3"/><path d="m15.5 15.5 4.2 4.2"/>',
         'pin' => '<path d="M19 10c0 5-7 11-7 11S5 15 5 10a7 7 0 1 1 14 0Z"/><circle cx="12" cy="10" r="2.5"/>',
         'arrow' => '<path d="M5 12h14m-5-5 5 5-5 5"/>',
-        'heart' => '<path d="M20.8 4.8a5.5 5.5 0 0 0-7.8 0L12 5.9l-1.1-1.1a5.5 5.5 0 0 0-7.8 7.8L12 21l8.8-8.4a5.5 5.5 0 0 0 0-7.8Z"/>',
         'people' => '<circle cx="9" cy="7" r="3"/><path d="M3 20v-3a6 6 0 0 1 12 0v3M16 4a3 3 0 0 1 0 6m2 4a5 5 0 0 1 3 4v2"/>',
         'key' => '<circle cx="7.5" cy="15.5" r="4"/><path d="m10.5 12.5 9-9m-4 4 3 3m-6 0 3 3"/>',
         'wallet' => '<path d="M20 7H6a3 3 0 0 1 0-6h12v6M4 4v15a2 2 0 0 0 2 2h14V7m0 5h-6v5h6"/><path d="M16 14.5h.01"/>',
@@ -552,51 +496,6 @@ function icon($name)
             pointer-events: none;
         }
 
-        .favorite-form {
-            position: absolute;
-            right: 15px;
-            top: 15px;
-            margin: 0;
-        }
-
-        .favorite {
-            width: 40px;
-            height: 40px;
-            padding: 10px;
-            border: 0;
-            border-radius: 50%;
-            background: white;
-            color: #435052;
-            display: grid;
-            place-items: center;
-            box-shadow: 0 1px 5px #0000000a;
-        }
-
-        .favorite .icon {
-            width: 20px;
-            height: 20px;
-            stroke-width: 1.6;
-        }
-
-        .favorite:hover {
-            color: var(--red);
-            background: #fff7f0;
-        }
-
-        .favorite[aria-pressed="true"] {
-            background: var(--red);
-            color: white;
-        }
-
-        .favorite[aria-pressed="true"] .icon {
-            fill: currentColor;
-        }
-
-        .favorite:disabled {
-            cursor: wait;
-            opacity: .6;
-        }
-
         .card-heading {
             display: flex;
             align-items: baseline;
@@ -980,17 +879,6 @@ function icon($name)
                 font-size: 10px;
             }
 
-            .favorite-form {
-                right: 10px;
-                top: 10px;
-            }
-
-            .favorite {
-                width: 36px;
-                height: 36px;
-                padding: 9px;
-            }
-
             .collections {
                 padding: 72px 0;
             }
@@ -1201,17 +1089,6 @@ function icon($name)
                 padding: 8px 10px;
             }
 
-            .favorite-form {
-                right: 12px;
-                top: 12px;
-            }
-
-            .favorite {
-                width: 44px;
-                height: 44px;
-                padding: 12px;
-            }
-
             .collections {
                 padding: 60px 0;
             }
@@ -1322,7 +1199,12 @@ function icon($name)
         }
 
 .home-card .price { white-space:normal; font-size:16px; margin:5px 0; }
-.home-card .card-heading, .home-card .card-title-row { display:block; }
+.home-card .card-heading { align-items:flex-start; flex-wrap:nowrap; }
+.card-heading h3 { overflow-wrap:anywhere; }
+.card-heading .save-form { flex:none; margin:-8px 0; }
+.card-heading .save-button { display:grid; place-items:center end; width:40px; height:40px; padding:0; border:0; background:transparent; color:var(--red); fill:none; cursor:pointer; }
+.card-heading .save-button[aria-pressed="true"] { fill:currentColor; }
+.card-heading .save-button:hover svg { transform:scale(1.1); }
 .source-link { display:inline-block; margin-top:9px; text-decoration:underline; font-size:14px; }
     </style>
 </head>
@@ -1403,17 +1285,18 @@ function icon($name)
                             <a href="<?= escape($detailUrl) ?>" aria-label="View <?= escape($home['property_name']) ?>">
                                 <img src="<?= escape($photoUrl ?: 'assets/no-photo.svg') ?>" alt="<?= $photoUrl ? escape($home['property_name'] . ' property photo') : '' ?>" width="900" height="506" loading="lazy">
                             </a>
-                            <form class="favorite-form" action="index.php" method="post">
-                                <input type="hidden" name="csrf_token" value="<?= escape($csrfToken) ?>">
-                                <input type="hidden" name="property_id" value="<?= (int) $home['property_id'] ?>">
-                                <input type="hidden" name="action" value="<?= $isSaved ? 'unsave' : 'save' ?>">
-                                <button class="favorite" type="submit" aria-pressed="<?= $isSaved ? 'true' : 'false' ?>" aria-label="<?= $isSaved ? 'Unsave ' : 'Save ' ?><?= escape($home['property_name']) ?>"><?= icon('heart') ?></button>
-                            </form>
                         </div>
                         <div class="card-heading">
                             <h3><a href="<?= escape($detailUrl) ?>"><?= escape($home['property_name']) ?></a></h3>
-                            <p class="price">From <?= escape(rent_label($home)) ?></p>
+                            <form class="save-form" action="favorite.php" method="post">
+                                <input type="hidden" name="csrf_token" value="<?= escape($csrfToken) ?>">
+                                <input type="hidden" name="property_id" value="<?= (int) $home['property_id'] ?>">
+                                <input type="hidden" name="action" value="<?= $isSaved ? 'unsave' : 'save' ?>">
+                                <input type="hidden" name="return_to" value="index.php#featured">
+                            <button class="save-button" type="submit" aria-pressed="<?= $isSaved ? 'true' : 'false' ?>" aria-label="<?= $isSaved ? 'Unsave ' : 'Save ' ?><?= escape($home['property_name']) ?>"><svg aria-hidden="true" width="23" height="23" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M12 21 3.6 12.6C-1.6 7.4 5.9-.6 11.3 4.8L12 5.5l.7-.7c5.4-5.4 12.9 2.6 7.7 7.8Z"/></svg></button>
+                            </form>
                         </div>
+                        <p class="price">From <?= escape(rent_label($home)) ?></p>
                         <p class="neighborhood"><?= escape($home['neighborhood'] ?? '') ?></p>
                         <?php if (!empty($home['review_count']) && isset($home['average_rating'])) { ?><p class="rating"><?= escape(number_format((float)$home['average_rating'], 1)) ?> / 5 · <?= (int)$home['review_count'] ?> reviews</p><?php } ?>
                         <p class="specs"><?= escape(property_summary($home)) ?></p>
@@ -1508,14 +1391,8 @@ function icon($name)
         document.addEventListener('click', event => {
             if (!event.target.closest('.site-header')) closeMenu();
         });
-        document.querySelectorAll('.favorite-form').forEach(form => {
-            form.addEventListener('submit', () => {
-                const button = form.querySelector('button');
-                button.disabled = true;
-                button.setAttribute('aria-busy', 'true');
-            });
-        });
     </script>
+    <script src="favorites.js?v=<?= filemtime(__DIR__ . '/favorites.js') ?>"></script>
 </body>
 
 </html>

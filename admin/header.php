@@ -32,6 +32,7 @@ $amenitiesPage = $page === 'edit-listing.php' && ($_GET['task'] ?? '') === 'amen
         <a href="units.php"<?= $page === 'units.php' ? ' class="active"' : '' ?>>Units</a>
         <a href="photos.php"<?= $page === 'photos.php' ? ' class="active"' : '' ?>>Photos</a>
         <a href="edit-listing.php?task=amenities"<?= $amenitiesPage ? ' class="active"' : '' ?>>Amenities</a>
+        <a href="stats.php"<?= $page === 'stats.php' ? ' class="active"' : '' ?>>Site Stats</a>
     </div>
 </nav>
 

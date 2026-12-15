@@ -48,6 +48,10 @@ include 'header.php';
         <h2>Amenities</h2>
         <p>Choose a listing to update its unit amenities.</p>
     </a>
+    <a class="card" href="stats.php">
+        <h2>Site Stats</h2>
+        <p>See user activity and the most saved homes.</p>
+    </a>
 </div>
 
 <?php include 'footer.php'; ?>

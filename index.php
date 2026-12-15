@@ -1221,6 +1221,7 @@ function icon($name)
                 <a href="parents.php">Parents</a>
                 <a href="resources.php">Resources</a>
                 <a href="reviews.php">Reviews</a>
+                <a href="top_rated.php">Top Rated</a>
                 <a href="about.php">About</a>
             </nav>
             <a class="button login-button" href="login.php"><?= $userId ? 'Account' : 'Log In' ?></a>

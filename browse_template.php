@@ -2,7 +2,17 @@
 $extraOpen = !$isResults || $filters['max_walk'] !== null ||
     $filters['bedrooms'] !== null || $filters['unit_type'] !== '';
 $count = count($homes);
-$returnTo = basename($_SERVER['SCRIPT_NAME']) . '?' . http_build_query($filters);
+$perPage = 10;
+$start = filter_var($_GET['start'] ?? null, FILTER_VALIDATE_INT,
+    ['options' => ['min_range' => 1]]) ?: 1;
+$pageIndex = intdiv($start - 1, $perPage);
+$lastPageIndex = intdiv(max(0, $count - 1), $perPage);
+$start = min($pageIndex, $lastPageIndex) * $perPage + 1;
+$end = min($start + $perPage - 1, $count);
+// The search has already grouped matching offers into one card per property.
+$pageHomes = array_slice($homes, $start - 1, $perPage);
+$resultsUrl = basename($_SERVER['SCRIPT_NAME']) . '?' . http_build_query($filters, '', '&');
+$returnTo = $resultsUrl . '&start=' . $start;
 $favoriteNotice = $_SESSION['favorite_notice'] ?? '';
 unset($_SESSION['favorite_notice']);
 ?>
@@ -94,7 +104,7 @@ unset($_SESSION['favorite_notice']);
                     <div id="map" class="listing-map" aria-label="Map of homes near USC"></div>
                     <p class="map-note"><span class="pin-key">Room rate</span><span class="pin-key unit-key">Entire unit</span> Starting monthly rent. Hover or tap for a property preview.</p>
                     <div class="home-grid">
-                        <?php foreach ($homes as $home) {
+                        <?php foreach ($pageHomes as $home) {
                             $photo = photo_source($home['photo_url'] ?? '');
                             $url = 'details.php?property_id=' . (int) $home['property_id'];
                             $name = $home['property_name'] ?? 'Home near USC'; ?>
@@ -119,6 +129,17 @@ unset($_SESSION['favorite_notice']);
                             </article>
                         <?php } ?>
                     </div>
+                    <?php if ($count > $perPage) { ?>
+                        <nav class="results-pagination" aria-label="Search results pages">
+                            <?php if ($start > 1) { ?>
+                                <a class="action-link" rel="prev" href="<?= escape($resultsUrl . '&start=' . ($start - $perPage)) ?>#results-title">Previous</a>
+                            <?php } ?>
+                            <span>Showing <?= $start ?>–<?= $end ?> of <?= $count ?></span>
+                            <?php if ($end < $count) { ?>
+                                <a class="action-link" rel="next" href="<?= escape($resultsUrl . '&start=' . ($start + $perPage)) ?>#results-title">Next</a>
+                            <?php } ?>
+                        </nav>
+                    <?php } ?>
                 <?php } ?>
             </section>
         <?php } elseif (!$isResults) { ?><div class="wrap browse-link"><a href="results.php">Or browse every home <span aria-hidden="true">→</span></a></div><?php } ?>

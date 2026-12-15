@@ -36,7 +36,7 @@ if ($context) {
                 $caption = admin_text($_POST, 'caption');
                 $source = strlen($fileUrl) <= 500 ? photo_source($fileUrl) : '';
                 if (!$source || parse_url($source, PHP_URL_USER) !== null
-                    || (!str_starts_with($source, 'https://') &&
+                    || (strpos($source, 'https://') !== 0 &&
                         (!preg_match('/\.(?:avif|gif|jpe?g|png|svg|webp)\z/i', $source)
                             || !is_file(__DIR__ . '/../' . $source)))) {
                     throw new InvalidArgumentException('Enter an HTTPS image URL or the path of an existing local image, up to 500 characters.');
@@ -103,7 +103,7 @@ include __DIR__ . '/header.php';
             $photoId = (int)$photo['photo_id']; ?>
             <section class="photo-editor">
                 <?php if ($source) { ?>
-                    <img src="<?= escape(str_starts_with($source, 'https://') ? $source : '../' . $source) ?>"
+                    <img src="<?= escape(strpos($source, 'https://') === 0 ? $source : '../' . $source) ?>"
                         alt="<?= escape($photo['caption'] ?: $context['name']) ?>" loading="lazy">
                 <?php } ?>
                 <p class="muted photo-path"><?= escape($photo['file_url']) ?></p>

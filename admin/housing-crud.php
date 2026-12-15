@@ -68,22 +68,18 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && in_array($action, ['add', 'edit', '
         $error = $e->getMessage();
     } catch (mysqli_sql_exception $e) {
         error_log($entity . ' administration: ' . $e->getMessage());
-        $error = match ((int)$e->getCode()) {
+        $errors = [
             1451 => $action === 'delete' ? $blockedDelete
                 : 'This unit cannot change properties while it has related listings or reviews.',
             1452 => 'A selected option no longer exists. Choose an existing option and save again.',
-            default => 'Could not save this change.',
-        };
+        ];
+        $error = $errors[$e->getCode()] ?? 'Could not save this change.';
     }
 }
 
 $plural = $table === 'properties' ? 'Properties' : 'Units';
-$title = match ($action) {
-    'add' => 'Add ' . $entity,
-    'edit' => 'Edit ' . $entity,
-    'delete' => 'Delete ' . $entity,
-    default => $plural,
-};
+$titles = ['add' => 'Add ', 'edit' => 'Edit ', 'delete' => 'Delete '];
+$title = isset($titles[$action]) ? $titles[$action] . $entity : $plural;
 $recordLabel = $record['name'] ?? (($record['unit_label'] ?? '') ?: 'Unit #' . $id);
 include __DIR__ . '/header.php';
 ?>

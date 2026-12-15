@@ -13,6 +13,7 @@ const SITE_NAV = [
     'resources.php' => 'Resources',
     'reviews.php' => 'Reviews',
     'about.php' => 'About',
+        'top_rated.php' => 'Top Rated',
 ];
 
 // Footer columns: heading => [link => label].
